@@ -3814,8 +3814,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('go-student').onclick = () => switchView('student');
     $('go-remote').onclick = () => switchView('remote');
     $('go-studio').onclick = () => switchView('studio');
-    $('btn-home-quick-edit').onclick = () => switchView('studio');
-    $('btn-host-open-studio').onclick = () => switchView('studio');
+        $('btn-host-open-studio').onclick = () => switchView('studio');
 
     // Host
     $('btn-host-add-bots').onclick = addDemoBots;
@@ -4445,8 +4444,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function wireLocalModeEvents() {
-    $('btn-home-local-modes').onclick = () => $('modal-local-modes').classList.remove('hidden');
-    $('btn-close-local-modal').onclick = () => $('modal-local-modes').classList.add('hidden');
+        $('btn-close-local-modal').onclick = () => $('modal-local-modes').classList.add('hidden');
     $('modal-local-modes').querySelectorAll('[data-lmode]').forEach(btn => {
       btn.onclick = () => startLocalBattle(parseInt(btn.dataset.lmode, 10));
     });
