@@ -1144,19 +1144,24 @@
         <span>⚡</span> Created by Teacher Mikee
       </div>
 
-      <!-- 4 Primary Mode Buttons in 1 Horizontal Row -->
-      <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-4xl mx-auto pt-1">
-        <button id="go-host" class="gem-btn gem-leaf px-3 py-3 sm:py-3.5 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap font-bold">
-          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🏟️</span><span>Live Arena</span>
+      <!-- Tiny Active Quiz Subtitle (replaces bulky bottom bar) -->
+      <div class="text-xs sm:text-sm text-emerald-200/85 font-semibold mt-0.5 mb-1">
+        Loaded: <span id="home-quiz-title" class="text-yellow-200 font-bold">Elementary Science &amp; English Clash</span> • <span id="home-quiz-count">6</span> Qs
+      </div>
+
+      <!-- 4 Bigger Primary Mode Buttons in 1 Horizontal Row -->
+      <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto pt-2">
+        <button id="go-host" class="gem-btn gem-leaf px-4 py-4 sm:py-5 flex items-center justify-center gap-2.5 text-sm sm:text-lg whitespace-nowrap font-bold shadow-xl">
+          <span class="gem-sweep"></span><span class="text-xl sm:text-2xl">🏟️</span><span>Live Arena</span>
         </button>
-        <button id="go-home-solo" type="button" class="gem-btn gem-water px-3 py-3 sm:py-3.5 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap font-bold">
-          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🌟</span><span>Solo Mode</span>
+        <button id="go-home-solo" type="button" class="gem-btn gem-water px-4 py-4 sm:py-5 flex items-center justify-center gap-2.5 text-sm sm:text-lg whitespace-nowrap font-bold shadow-xl">
+          <span class="gem-sweep"></span><span class="text-xl sm:text-2xl">🌟</span><span>Solo Mode</span>
         </button>
-        <button id="go-home-team" type="button" class="gem-btn gem-fire px-3 py-3 sm:py-3.5 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap font-bold">
-          <span class="gem-sweep"></span><span class="text-base sm:text-lg">⚔️</span><span>Team Mode</span>
+        <button id="go-home-team" type="button" class="gem-btn gem-fire px-4 py-4 sm:py-5 flex items-center justify-center gap-2.5 text-sm sm:text-lg whitespace-nowrap font-bold shadow-xl">
+          <span class="gem-sweep"></span><span class="text-xl sm:text-2xl">⚔️</span><span>Team Mode</span>
         </button>
-        <button id="go-studio" class="gem-btn gem-cosmic px-3 py-3 sm:py-3.5 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap font-bold">
-          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🛠️</span><span>Quiz Studio</span>
+        <button id="go-studio" class="gem-btn gem-cosmic px-4 py-4 sm:py-5 flex items-center justify-center gap-2.5 text-sm sm:text-lg whitespace-nowrap font-bold shadow-xl">
+          <span class="gem-sweep"></span><span class="text-xl sm:text-2xl">🛠️</span><span>Quiz Studio</span>
         </button>
       </div>
       <!-- Discreet Secondary Links for manual code join / remote -->
@@ -1166,18 +1171,7 @@
         <button id="go-remote" type="button" class="hover:text-yellow-200 underline underline-offset-2 bg-transparent border-0 cursor-pointer">📱 Teacher Remote</button>
       </div>
 
-      <!-- Active Quiz Pill -->
-      <div class="w-full glass-panel rounded-2xl px-4 py-2 max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shrink-0">
-        <div class="flex items-center gap-2 text-emerald-100">
-          <span class="px-2 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/40 font-bold text-emerald-200">Active Quiz</span>
-          <span id="home-quiz-title" class="font-bold">Elementary Science &amp; English Clash</span>
-          <span class="text-emerald-300/80">(<span id="home-quiz-count">6</span> Qs)</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <button id="btn-home-local-modes" class="gem-btn gem-bolt px-3 py-1 text-xs font-bold">⚔️ Solo / Team Mode</button>
-          <button id="btn-home-quick-edit" class="text-sky-300 hover:text-sky-200 font-semibold underline cursor-pointer bg-transparent border-0">Edit Quiz →</button>
-        </div>
-      </div>
+
     </div>
   </section>
 
@@ -2413,7 +2407,16 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       // External https:// URLs or tiny (<18KB) thumbnails stay visible on student devices; Smartboard always shows full HD image.
       const liveImgSrc = q._thumb || q.image || '';
       const safeLiveImg = (typeof liveImgSrc === 'string' && liveImgSrc.length > 0 && (!liveImgSrc.startsWith('data:') || liveImgSrc.length < 28000)) ? liveImgSrc : '';
-      snap.question = { id: q.id, type: q.type, text: q.text, options: q.options, answer: state.phase === 'learning' ? q.answer : null, image: safeLiveImg, time: q.time };
+      let sTiles = null;
+      if (q.type === 'unscramble' || q.type === 'sentence' || q.type === 'sequence') {
+        const scKey = `${q.id}_${q.answer}_${(q.options||[]).join('|')}_${q.upperCase?'U':'L'}`;
+        if (q._scKey !== scKey) {
+          q._scKey = scKey;
+          q._scTiles = getScrambledTilesForQ({ ...q, scrambledTiles: null });
+        }
+        sTiles = q._scTiles;
+      }
+      snap.question = { id: q.id, type: q.type, text: q.text, options: q.options, answer: state.phase === 'learning' ? q.answer : null, image: safeLiveImg, time: q.time, upperCase: !!q.upperCase, scrambledTiles: sTiles };
     }
     return snap;
   }
@@ -3517,8 +3520,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
         ${(q.type === 'unscramble' || q.type === 'sentence') ? `
           <div class="bg-black/30 rounded-xl p-2.5 border border-emerald-400/30 text-xs text-emerald-100 flex flex-col gap-1.5">
-            <label class="font-bold text-yellow-200">${q.type === 'unscramble' ? 'Target Word (letters auto-scrambled):' : 'Correct Sentence (words auto-scrambled):'}</label>
-            <input data-field="answer" data-idx="${idx}" class="arena-input font-quiz text-sm" value="${escapeHtml(q.answer)}" placeholder="${q.type==='unscramble'?'e.g. ELEPHANT':'e.g. The cat runs fast'}" />
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="font-bold text-yellow-200">${q.type === 'unscramble' ? 'Correct Word (auto-scrambled for players):' : 'Correct Sentence (words auto-scrambled):'}</label>
+              ${q.type === 'unscramble' ? `<label class="inline-flex items-center gap-1 text-[11px] text-emerald-200 cursor-pointer"><input type="checkbox" data-field="upperCase" data-idx="${idx}" ${q.upperCase?'checked':''} class="accent-yellow-400" /><span>UPPERCASE</span></label>` : ''}
+            </div>
+            <input data-field="answer" data-idx="${idx}" class="arena-input font-quiz text-sm" value="${escapeHtml(q.answer)}" placeholder="${q.type==='unscramble'?'e.g. ball (auto-scrambled)':'e.g. The cat runs fast'}" />
           </div>
         ` : q.type === 'sequence' ? `
           <div class="bg-black/30 rounded-xl p-2.5 border border-purple-400/30 text-xs text-purple-100 flex flex-col gap-1.5">
@@ -3551,7 +3557,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     list.querySelectorAll('[data-field]').forEach(el => {
       el.onchange = () => {
         const i = +el.dataset.idx, f = el.dataset.field;
-        if (f === 'type') {
+        if (f === 'upperCase') { state.quiz.questions[i].upperCase = el.checked; }
+        else if (f === 'type') {
           state.quiz.questions[i].type = el.value;
           if (el.value === 'tf') { state.quiz.questions[i].options = ['True', 'False']; state.quiz.questions[i].answer = '0'; }
           else if (el.value === 'mc' && state.quiz.questions[i].options.length < 4) { state.quiz.questions[i].options = ['Option A', 'Option B', 'Option C', 'Option D']; state.quiz.questions[i].answer = '0'; }
@@ -4120,19 +4127,21 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           }
         }
         const chipSize = isSolo
-          ? (q.type === 'unscramble' ? 'text-2xl sm:text-4xl !px-6 !py-4 min-w-[66px]' : 'text-lg sm:text-2xl !px-5 !py-3.5')
-          : 'text-sm sm:text-base !px-3.5 !py-2';
-        const actionSize = isSolo ? 'py-3.5 sm:py-4 text-sm sm:text-lg font-bold' : 'py-2 text-xs font-bold';
-        bodyHtml = `<div class="flex-1 min-h-0 flex flex-col justify-between ${isSolo?'gap-3':'gap-2'} overflow-hidden">
-          <div class="tile-slot-bar ${isSolo?'!min-h-[76px] !py-3 !px-3':'!min-h-[42px] !py-1.5'} shrink-0 flex flex-wrap items-center justify-center gap-2">${slotsArr.join('')}</div>
-          <div class="flex-1 min-h-0 overflow-y-auto flex flex-wrap content-center justify-center ${isSolo?'gap-3 sm:gap-4 p-2':'gap-2 p-1'}">
+          ? (q.type === 'unscramble' ? 'text-2xl sm:text-3xl !px-5 !py-2.5 min-w-[54px] !h-auto leading-none' : 'text-base sm:text-xl !px-4 !py-2.5 !h-auto leading-tight')
+          : 'text-sm sm:text-base !px-3.5 !py-2 !h-auto';
+        const actionSize = isSolo ? 'py-2.5 sm:py-3 text-sm sm:text-base font-bold' : 'py-2 text-xs font-bold';
+        const allFilled = t.tileSel.length >= blankCount && blankCount > 0;
+        const sendReadyClass = allFilled ? 'ring-4 ring-emerald-300 animate-pulse shadow-[0_0_24px_rgba(74,222,128,0.85)]' : '';
+        bodyHtml = `<div class="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-hidden">
+          <div class="tile-slot-bar ${isSolo?'!min-h-[56px] !py-2 !px-3':'!min-h-[40px] !py-1.5'} shrink-0 flex flex-wrap items-center justify-center gap-2">${slotsArr.join('')}</div>
+          <div class="flex-1 min-h-[76px] overflow-y-auto flex flex-wrap content-center items-center justify-center ${isSolo?'gap-3 px-2 py-2':'gap-2 p-1'}">
             ${t.tileOrder.map((val, i) => `<button type="button" data-ltile="${t.id}:${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} ${chipSize} ${t.tileSel.includes(i)?'tile-chip-used':''}">${escapeHtml(val)}</button>`).join('')}
           </div>
           <div class="grid grid-cols-4 ${isSolo?'gap-2.5':'gap-1.5'} shrink-0">
             <button type="button" data-lta="${t.id}:undo" class="gem-btn gem-obsidian ${actionSize}">⌫ Undo</button>
             <button type="button" data-lta="${t.id}:clear" class="gem-btn gem-fire ${actionSize}">↻ Clear</button>
             <button type="button" data-lta="${t.id}:hint" class="gem-btn gem-bolt ${actionSize}">💡 Hint</button>
-            <button type="button" data-lta="${t.id}:send" class="gem-btn gem-leaf ${actionSize}" ${t.tileSel.length===0?'disabled':''}>✅ Send</button>
+            <button type="button" data-lta="${t.id}:send" class="gem-btn gem-leaf ${actionSize} ${sendReadyClass}" ${t.tileSel.length===0?'disabled':''}>✅ Send</button>
           </div>
         </div>`;
       } else if (q.type === 'open') {
@@ -4362,11 +4371,12 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         const speedRatio = Math.max(0, Math.min(1, localBattle.timerLeft / Math.max(5, q.time || state.defaultTime)));
         if (localBattle.count === 1) {
           // Single Touch Mode: strictly 2 to 10 points based on speed, accuracy & bonuses
-          pts = 2 + Math.round(6 * speedRatio); // 2 to 8 base from speed
-          if (t.isCrit) pts += 1;
-          if (t.streak >= 2) pts += 1; // accuracy streak bonus
-          if (isLightning || t.activePU === 'fire') pts += 2;
-          pts = Math.min(10, Math.max(2, pts));
+          const minP = typeof state.soloMinPts === 'number' ? state.soloMinPts : 2;
+          const maxP = typeof state.soloMaxPts === 'number' ? state.soloMaxPts : 3;
+          const span = Math.max(0, maxP - minP);
+          pts = minP + Math.round(span * speedRatio);
+          if (t.isCrit || t.streak >= 2) pts += (span > 0 ? 1 : 0);
+          pts = Math.min(maxP, Math.max(minP, pts));
         } else {
           const speedBonus = Math.max(0, Math.round(500 * speedRatio));
           pts = 1000 + speedBonus;
@@ -4464,10 +4474,17 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function getScrambledTilesForQ(q) {
+    // V12: Always use host-provided scrambledTiles in Live Mode so students NEVER fall back to default CAT/The cat runs!
+    if (Array.isArray(q.scrambledTiles) && q.scrambledTiles.length > 0) return [...q.scrambledTiles];
     let tiles = [];
-    if (q.type === 'unscramble') tiles = String(q.answer || 'CAT').trim().toUpperCase().split('');
-    else if (q.type === 'sentence') tiles = String(q.answer || 'The cat runs').trim().split(/\s+/);
-    else if (q.type === 'sequence') tiles = [...(q.options || [])];
+    if (q.type === 'unscramble') {
+      const raw = String(q.answer || 'ball').trim();
+      tiles = (q.upperCase ? raw.toUpperCase() : raw.toLowerCase()).split('');
+    } else if (q.type === 'sentence') {
+      tiles = String(q.answer || 'The cat runs').trim().split(/\s+/);
+    } else if (q.type === 'sequence') {
+      tiles = [...(q.options || [])];
+    }
     const copy = [...tiles];
     if (copy.length > 1) {
       shuffleArrayInPlace(copy);
@@ -4777,7 +4794,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const liteQs = state.quiz.questions.map(qq => ({
       id: qq.id, type: qq.type, text: qq.text, options: qq.options, answer: qq.answer,
       image: (qq._thumb && qq._thumb.length < 28000) ? qq._thumb : ((qq.image && !qq.image.startsWith('data:')) ? qq.image : ''),
-      time: qq.time
+      time: qq.time, upperCase: !!qq.upperCase,
+      scrambledTiles: (qq.type === 'unscramble' || qq.type === 'sentence' || qq.type === 'sequence') ? getScrambledTilesForQ({ ...qq, scrambledTiles: null }) : null
     }));
     broadcastLocal('RACE_START', { room: state.roomCode, totalSec: state.raceTotalSec, questions: liteQs });
 
@@ -4799,13 +4817,41 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
   (function wireV11() {
     precompressAllQuizThumbs();
-    // Home Solo & Team buttons
+    // Home Solo & Team buttons (V12: Solo opens quick Settings Modal with min/max pts & timer!)
+    state.soloMinPts = 2;
+    state.soloMaxPts = 3;
+    state.soloTimeSec = 20;
+    const syncSoloModalUI = () => {
+      const mn = $('solo-min-val'), mx = $('solo-max-val');
+      if (mn) mn.textContent = state.soloMinPts;
+      if (mx) mx.textContent = state.soloMaxPts;
+    };
     const btnSolo = $('go-home-solo');
     if (btnSolo) btnSolo.onclick = () => {
       sfx.click();
-      localBattle.count = 1;
-      localBattle.timePerQ = parseInt($('host-default-time')?.value, 10) || 20;
-      startLocalBattle(1, localBattle.timePerQ);
+      syncSoloModalUI();
+      $('modal-solo-setup').classList.remove('hidden');
+    };
+    if ($('btn-close-solo-setup')) $('btn-close-solo-setup').onclick = () => $('modal-solo-setup').classList.add('hidden');
+    if ($('solo-min-minus')) $('solo-min-minus').onclick = () => { sfx.click(); state.soloMinPts = Math.max(1, state.soloMinPts - 1); syncSoloModalUI(); };
+    if ($('solo-min-plus')) $('solo-min-plus').onclick = () => { sfx.click(); state.soloMinPts = Math.min(state.soloMaxPts, state.soloMinPts + 1); syncSoloModalUI(); };
+    if ($('solo-max-minus')) $('solo-max-minus').onclick = () => { sfx.click(); state.soloMaxPts = Math.max(state.soloMinPts, state.soloMaxPts - 1); syncSoloModalUI(); };
+    if ($('solo-max-plus')) $('solo-max-plus').onclick = () => { sfx.click(); state.soloMaxPts = Math.min(20, state.soloMaxPts + 1); syncSoloModalUI(); };
+    document.querySelectorAll('#solo-setup-time-row [data-ssec]').forEach(b => {
+      b.onclick = () => {
+        sfx.click();
+        state.soloTimeSec = +b.dataset.ssec;
+        document.querySelectorAll('#solo-setup-time-row [data-ssec]').forEach(x => {
+          x.classList.remove('gem-leaf'); x.classList.add('gem-obsidian');
+        });
+        b.classList.remove('gem-obsidian'); b.classList.add('gem-leaf');
+      };
+    });
+    if ($('btn-confirm-solo-start')) $('btn-confirm-solo-start').onclick = () => {
+      sfx.click();
+      $('modal-solo-setup').classList.add('hidden');
+      if ($('solo-setup-shuffle')?.checked) shuffleArrayInPlace(state.quiz.questions);
+      startLocalBattle(1, state.soloTimeSec || 20);
     };
     const btnTeam = $('go-home-team');
     if (btnTeam) btnTeam.onclick = () => {
@@ -5082,6 +5128,51 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   </div>
   <!-- Live Racing Grid (Avatars, Scores, Progress, Streaks, Power-Ups — NO Q&A!) -->
   <div id="race-lb-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 content-start"></div>
+</div>
+
+<!-- V12: Solo Mode Quick-Setup Modal -->
+<div id="modal-solo-setup" class="hidden fixed inset-0 z-[86] bg-black/80 flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-sky-400/55 shadow-2xl pop-in">
+    <div class="flex items-center justify-between">
+      <h2 class="font-game font-bold text-2xl text-yellow-200">🌟 Solo Mode Settings</h2>
+      <button id="btn-close-solo-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="rounded-2xl bg-black/35 border border-emerald-400/30 p-3 flex flex-col items-center gap-1.5">
+        <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Min Points</div>
+        <div class="flex items-center gap-3">
+          <button type="button" id="solo-min-minus" class="gem-btn gem-obsidian w-9 h-9 text-lg font-bold">−</button>
+          <span id="solo-min-val" class="font-game font-bold text-2xl text-yellow-200 w-7 text-center">2</span>
+          <button type="button" id="solo-min-plus" class="gem-btn gem-leaf w-9 h-9 text-lg font-bold">+</button>
+        </div>
+      </div>
+      <div class="rounded-2xl bg-black/35 border border-emerald-400/30 p-3 flex flex-col items-center gap-1.5">
+        <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Max Points</div>
+        <div class="flex items-center gap-3">
+          <button type="button" id="solo-max-minus" class="gem-btn gem-obsidian w-9 h-9 text-lg font-bold">−</button>
+          <span id="solo-max-val" class="font-game font-bold text-2xl text-yellow-200 w-7 text-center">3</span>
+          <button type="button" id="solo-max-plus" class="gem-btn gem-leaf w-9 h-9 text-lg font-bold">+</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Timer per Question</div>
+      <div class="grid grid-cols-5 gap-1.5" id="solo-setup-time-row">
+        <button type="button" data-ssec="20" class="gem-btn gem-leaf py-2.5 text-xs sm:text-sm font-bold">20s</button>
+        <button type="button" data-ssec="30" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">30s</button>
+        <button type="button" data-ssec="40" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">40s</button>
+        <button type="button" data-ssec="50" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">50s</button>
+        <button type="button" data-ssec="60" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">60s</button>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm text-emerald-100 font-semibold cursor-pointer">
+      <input id="solo-setup-shuffle" type="checkbox" class="accent-sky-400 w-4 h-4" />
+      <span>🔀 Shuffle Question Order</span>
+    </label>
+    <button id="btn-confirm-solo-start" type="button" class="gem-btn gem-water py-3.5 text-lg font-bold">
+      <span class="gem-sweep"></span>🚀 Start Solo Mode!
+    </button>
+  </div>
 </div>
 </body>
 </html>
