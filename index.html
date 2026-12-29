@@ -906,7 +906,72 @@
     }
     #stu-answer-pad > .gem-btn::before { height: 34% !important; top: 2px !important; }
   }
+
+  /* ===== V5 PATCH: TILE QUIZ TYPES, 3S PULSE ALERT, NON-FULLSCREEN FIT ===== */
+  @keyframes warnPulse3s {
+    0%, 100% { box-shadow: inset 0 0 0 0 rgba(251,191,36,0), 0 0 0 0 rgba(251,191,36,0); }
+    50%      { box-shadow: inset 0 0 42px rgba(251,191,36,0.34), 0 0 28px rgba(251,191,36,0.5); }
+  }
+  body.urgent-3s #arena-frame {
+    animation: warnPulse3s 0.8s ease-in-out infinite;
+  }
+  .tile-slot-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 0.9rem;
+    background: rgba(0, 0, 0, 0.42);
+    border: 2px dashed rgba(52, 211, 153, 0.45);
+  }
+  .tile-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    border-radius: 0.75rem;
+    font-family: 'Balsamiq Sans', 'Fredoka', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+  .tile-chip:active { transform: scale(0.94); }
+  .tile-chip-used { opacity: 0.25; pointer-events: none; }
+  .tile-answer-pill {
+    padding: 4px 10px;
+    border-radius: 0.65rem;
+    background: linear-gradient(180deg, #4ade80, #059669);
+    color: #fff;
+    font-family: 'Balsamiq Sans', sans-serif;
+    font-weight: 700;
+    box-shadow: 0 3px 0 #064e3b;
+  }
+  .seq-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: #fde047;
+    color: #1c1917;
+    font-weight: 900;
+    font-size: 0.85rem;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+  .player-kick-btn {
+    opacity: 0.7;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .player-kick-btn:hover { opacity: 1; transform: scale(1.15); }
 </style>
+
 
 
 
@@ -1122,6 +1187,10 @@
               <input id="host-lightning-toggle" type="checkbox" checked class="accent-yellow-400 w-3.5 h-3.5" />
               <span>⚡ Final 2</span>
             </label>
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input id="host-shuffle-qs" type="checkbox" class="accent-sky-400 w-3.5 h-3.5" />
+              <span>🔀 Shuffle Qs</span>
+            </label>
             <button id="btn-host-new-code" class="text-sky-300 hover:text-white font-bold bg-transparent border-0 cursor-pointer">↻ New</button>
           </div>
         </div>
@@ -1154,6 +1223,7 @@
           <span id="host-q-badge" class="px-3 py-1 rounded-xl bg-emerald-500/25 border border-emerald-400/45 font-game font-bold text-sm sm:text-base text-emerald-100">Q1 / 6</span>
           <span id="host-lightning-badge" class="hidden px-3 py-1 rounded-xl bg-yellow-400/25 border border-yellow-300 text-yellow-200 font-game font-bold text-xs sm:text-sm animate-pulse">⚡ LIGHTNING 2× POINTS!</span>
           <span id="host-paused-badge" class="hidden px-3 py-1 rounded-xl bg-rose-500/30 border border-rose-400 text-rose-100 font-game font-bold text-xs sm:text-sm">⏸ PAUSED</span>
+          <button id="btn-host-live-qr" class="gem-btn gem-water px-2.5 py-1 text-xs font-bold" title="Show Late-Join QR Code">📱 QR Join</button>
         </div>
 
         <div class="flex items-center gap-4">
@@ -1404,7 +1474,10 @@
           <div id="stu-end-score" class="font-game font-bold text-2xl text-yellow-300">0</div>
         </div>
       </div>
-      <button id="btn-stu-back-home" class="gem-btn gem-water w-full py-3 mt-5 text-base">Back to Hub</button>
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button id="btn-stu-back-lobby" class="gem-btn gem-leaf py-3 text-sm sm:text-base">↩ Back to Lobby</button>
+        <button id="btn-stu-exit-game" class="gem-btn gem-fire py-3 text-sm sm:text-base">🚪 Exit Game</button>
+      </div>
     </div>
   </section>
 
@@ -1470,6 +1543,7 @@
     <div class="flex flex-wrap gap-2">
       <button id="tab-quiz-editor" class="gem-btn gem-leaf px-4 py-2 text-xs sm:text-sm">📝 Quiz Builder &amp; Importer</button>
       <button id="tab-supabase" class="gem-btn gem-cosmic px-4 py-2 text-xs sm:text-sm">☁️ Supabase &amp; GitHub Setup</button>
+      <button id="tab-history" class="gem-btn gem-bolt px-4 py-2 text-xs sm:text-sm">📜 Score History</button>
     </div>
 
     <!-- TAB A: QUIZ BUILDER & IMPORTER -->
@@ -1487,7 +1561,10 @@
             </label>
             <button id="btn-export-json" class="gem-btn gem-bolt px-4 py-2.5 text-xs sm:text-sm">💾 Export JSON</button>
             <button id="btn-export-csv-quiz" class="gem-btn gem-obsidian px-4 py-2.5 text-xs sm:text-sm">📊 Export CSV</button>
-            <button id="btn-add-question" class="gem-btn gem-leaf px-4 py-2.5 text-xs sm:text-sm">+ Add Question</button>
+            <button id="btn-add-question" class="gem-btn gem-leaf px-3 py-2 text-xs">+ MC Q</button>
+            <button id="btn-add-unscramble" class="gem-btn gem-fire px-2.5 py-2 text-xs">+ Unscramble</button>
+            <button id="btn-add-sentence" class="gem-btn gem-water px-2.5 py-2 text-xs">+ Sentence</button>
+            <button id="btn-add-sequence" class="gem-btn gem-cosmic px-2.5 py-2 text-xs">+ Sequence</button>
           </div>
         </div>
         <div class="text-xs text-emerald-200/80 bg-black/25 rounded-xl p-2.5 border border-white/10">
@@ -1590,8 +1667,21 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         </div>
       </div>
     </div>
-  </section>
 
+    <!-- TAB C: AUTO-SAVED SCORE HISTORY (LAST 5 GAMES) -->
+    <div id="panel-history" class="hidden flex-col gap-3">
+      <div class="glass-panel rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-game font-bold text-xl text-yellow-200">📜 Auto-Saved Score History</h2>
+            <p class="text-xs text-emerald-200/80">Your last 5 finished live class scoreboards are saved automatically in this browser.</p>
+          </div>
+          <button id="btn-clear-history" class="gem-btn gem-fire px-3 py-1.5 text-xs">Clear</button>
+        </div>
+        <div id="history-list" class="flex flex-col gap-2.5"></div>
+      </div>
+    </div>
+  </section>
 
   <!-- ==================== VIEW 6: SINGLE TOUCH & 2-4 TEAM SPLIT-SCREEN BATTLE ==================== -->
   <section id="view-local-battle" class="hidden flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
@@ -2120,7 +2210,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         }
         if (state.view === 'student' && state.stuRoom === code && state.stuName) {
           // Re-send JOIN safely so Smartboard always receives student even after slow mobile Wi-Fi
-          try { sbChannel.send({ type: 'broadcast', event: 'arena_msg', payload: { type: 'JOIN', room: code, payload: { room: code, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar }, ts: Date.now() } }); } catch (e) {}
+          try { sbChannel.send({ type: 'broadcast', event: 'arena_msg', payload: { type: 'REJOIN', room: code, payload: { room: code, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar }, ts: Date.now() } }); } catch (e) {}
         }
       } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
         sbSubscribed = false;
@@ -2154,10 +2244,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
   function handleIncomingSync(msg) {
     if (!msg || !msg.type) return;
-    if (msg.type === 'JOIN' && state.view === 'host' && msg.room === state.roomCode) {
-      addOrUpdatePlayer(msg.payload);
+    if ((msg.type === 'JOIN' || msg.type === 'REJOIN') && state.view === 'host' && msg.room === state.roomCode) {
+      addOrUpdatePlayer(msg.payload, msg.type === 'REJOIN');
       sfx.join();
-      toast(`${msg.payload.name} joined the arena!`, 'emerald');
+      toast(`${msg.payload.name} ${msg.type==='REJOIN'?'reconnected!':'joined the arena!'}`, 'emerald');
       broadcastHostSnapshot();
     } else if (msg.type === 'ANSWER' && state.view === 'host' && msg.room === state.roomCode) {
       recordAnswerOnHost(msg.payload);
@@ -2459,16 +2549,20 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('host-end').classList.toggle('hidden', sub !== 'end');
   }
 
-  function addOrUpdatePlayer(p) {
-    const idx = state.players.findIndex(x => x.id === p.id);
+  function addOrUpdatePlayer(p, preserveIfSameName = false) {
+    let idx = state.players.findIndex(x => x.id === p.id);
+    if (idx === -1 && preserveIfSameName) {
+      idx = state.players.findIndex(x => x.name.toLowerCase() === String(p.name || '').toLowerCase());
+    }
     if (idx === -1) {
       state.players.push({
         id: p.id, name: p.name, avatar_id: p.avatar_id || BEAST_AVATARS[0].id,
         score: 0, correct: 0, wrong: 0, streak: 0, isBot: !!p.isBot
       });
     } else {
+      state.players[idx].id = p.id;
       state.players[idx].name = p.name;
-      state.players[idx].avatar_id = p.avatar_id;
+      if (p.avatar_id) state.players[idx].avatar_id = p.avatar_id;
     }
     renderPlayersGrid();
   }
@@ -2486,12 +2580,16 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const av = getAvatar(p.avatar_id);
       return `<div class="pop-in rounded-2xl bg-black/35 border border-emerald-400/25 p-2.5 flex items-center gap-2.5">
         <div class="w-11 h-11 shrink-0">${av.svg}</div>
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <div class="font-game font-bold text-sm text-white truncate">${escapeHtml(p.name)}</div>
           <div class="text-[10px] font-bold" style="color:${av.color}">${av.name}</div>
         </div>
+        <button data-kick="${escapeHtml(p.id)}" class="player-kick-btn text-xs text-rose-300 font-bold bg-transparent border-0 cursor-pointer px-1" title="Remove player">✕</button>
       </div>`;
     }).join('');
+    grid.querySelectorAll('[data-kick]').forEach(btn => {
+      btn.onclick = () => { state.players = state.players.filter(x => x.id !== btn.dataset.kick); renderPlayersGrid(); broadcastHostSnapshot(); toast('Player removed', 'sky'); };
+    });
   }
 
   function addDemoBots() {
@@ -2529,6 +2627,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     state.paused = false;
     state.defaultTime = Math.max(5, Math.min(120, parseInt($('host-default-time').value, 10) || 20));
     state.lightningEnabled = $('host-lightning-toggle').checked;
+    if ($('host-shuffle-qs')?.checked) shuffleArrayInPlace(state.quiz.questions);
     playScreenWipe();
     runCountdownSequence(() => startQuestion(0));
   }
@@ -2563,7 +2662,22 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       setTimeout(() => {
         if (state.phase === 'question' && state.qIndex === idx && !state.paused) {
           let choice = '0';
-          if (q.type === 'open') {
+          if (q.type === 'unscramble' || q.type === 'sentence' || q.type === 'sequence') {
+      optArea.className = 'flex flex-col items-center justify-center gap-3 p-2';
+      if (state.phase === 'learning') {
+        const answerText = q.type === 'sequence' ? (q.options || []).map((o,i)=>`${i+1}. ${o}`).join('  →  ') : String(q.answer || '');
+        optArea.innerHTML = `<div class="rounded-2xl bg-emerald-500/25 border-2 border-emerald-400 px-6 py-4 text-center">
+          <div class="text-xs uppercase tracking-widest text-emerald-200 font-bold mb-1">Correct Answer</div>
+          <div class="font-quiz text-xl sm:text-3xl text-yellow-200">${escapeHtml(answerText)}</div>
+        </div>`;
+      } else {
+        const tiles = getScrambledTilesForQ(q);
+        optArea.innerHTML = `<div class="flex flex-wrap justify-center gap-2.5 max-w-2xl">
+          ${tiles.map(t => `<span class="gem-btn gem-cosmic px-4 py-2.5 font-quiz text-lg sm:text-2xl">${escapeHtml(t)}</span>`).join('')}
+        </div>
+        <div class="text-xs text-emerald-200/85 font-semibold">Tap the tiles in order on your device!</div>`;
+      }
+    } else if (q.type === 'open') {
             const words = ['Dolphin', 'Shark', 'Whale', 'Turtle', 'Octopus', 'Starfish', 'Seahorse', 'Crab'];
             choice = words[Math.floor(Math.random() * words.length)];
           } else {
@@ -2598,6 +2712,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const q = state.quiz.questions[state.qIndex];
     const maxT = Math.max(5, parseInt(q.time, 10) || state.defaultTime);
     $('host-timer-text').textContent = Math.max(0, state.timerLeft);
+    document.body.classList.toggle('urgent-3s', state.phase === 'question' && !state.paused && state.timerLeft <= 3 && state.timerLeft > 0);
     $('host-timer-bar').style.width = `${Math.max(0, Math.min(100, (state.timerLeft / maxT) * 100))}%`;
     const arc = $('host-timer-arc');
     if (arc) {
@@ -2616,7 +2731,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('host-q-badge').textContent = `Q${state.qIndex + 1} / ${state.quiz.questions.length}`;
     $('host-lightning-badge').classList.toggle('hidden', !isLightning);
     $('host-paused-badge').classList.toggle('hidden', !state.paused);
-    $('host-q-type-label').textContent = q.type === 'tf' ? 'True / False' : q.type === 'open' ? 'Open Response / Poll' : 'Multiple Choice';
+    $('host-q-type-label').textContent = q.type === 'tf' ? 'True / False' : q.type === 'open' ? 'Open Response / Poll' : q.type === 'unscramble' ? '🔤 Unscramble the Word' : q.type === 'sentence' ? '📝 Arrange the Sentence' : q.type === 'sequence' ? '🔢 Put in Correct Order' : 'Multiple Choice';
     $('host-q-text').textContent = q.text;
     $('host-learning-box').classList.toggle('hidden', state.phase !== 'learning');
     $('host-learning-text').textContent = q.explanation || 'Great job discussing this question together!';
@@ -2632,6 +2747,48 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const elemThemes = ['gem-fire', 'gem-water', 'gem-bolt', 'gem-leaf'];
     const elemIcons = ['🔥', '💧', '⚡', '🍃'];
 
+    if (q.type === 'unscramble' || q.type === 'sentence' || q.type === 'sequence') {
+      const tiles = getScrambledTilesForQ(q);
+      const selected = [];
+      const isSeq = q.type === 'sequence';
+      pad.className = 'flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-hidden';
+      const renderTileUI = () => {
+        const slotHtml = selected.length === 0
+          ? `<span class="text-xs text-emerald-300/70 font-semibold">${isSeq?'Tap cards in order 1 → ' + tiles.length:'Tap tiles below to build your answer...'}</span>`
+          : selected.map((idx, pos) => `<span class="tile-answer-pill text-sm sm:text-base">${isSeq?(pos+1)+'. ':''}${escapeHtml(tiles[idx])}</span>`).join('');
+        pad.innerHTML = `
+          <div class="tile-slot-bar shrink-0">${slotHtml}</div>
+          <div class="flex-1 min-h-0 overflow-y-auto flex flex-wrap content-center justify-center gap-2 p-1">
+            ${tiles.map((t, i) => {
+              const used = selected.includes(i);
+              return `<button type="button" data-tidx="${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} text-sm sm:text-lg ${used?'tile-chip-used':''}">${escapeHtml(t)}</button>`;
+            }).join('')}
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 shrink-0">
+            <button type="button" id="btn-tile-undo" class="gem-btn gem-obsidian py-2 text-xs sm:text-sm">⌫ Undo</button>
+            <button type="button" id="btn-tile-clear" class="gem-btn gem-fire py-2 text-xs sm:text-sm">↻ Clear</button>
+            <button type="button" id="btn-tile-hint" class="gem-btn gem-bolt py-2 text-xs sm:text-sm">? Hint</button>
+            <button type="button" id="btn-tile-submit" class="gem-btn gem-leaf py-2 text-xs sm:text-sm" ${selected.length===0?'disabled':''}>✅ Send</button>
+          </div>`;
+        pad.querySelectorAll('[data-tidx]').forEach(b => {
+          b.addEventListener('pointerdown', ev => { ev.preventDefault(); sfx.click(); const i = +b.dataset.tidx; if (!selected.includes(i)) { selected.push(i); renderTileUI(); } });
+        });
+        $('btn-tile-undo').onclick = () => { sfx.click(); selected.pop(); renderTileUI(); };
+        $('btn-tile-clear').onclick = () => { sfx.click(); selected.length = 0; renderTileUI(); };
+        $('btn-tile-hint').onclick = () => {
+          sfx.powerup();
+          const firstTarget = q.type === 'unscramble' ? String(q.answer||'').trim().toUpperCase()[0] : q.type === 'sentence' ? String(q.answer||'').trim().split(/\s+/)[0] : (q.options||[])[0];
+          const matchIdx = tiles.findIndex((val, i) => !selected.includes(i) && val.toLowerCase() === String(firstTarget||'').toLowerCase());
+          if (matchIdx !== -1) { selected.unshift(matchIdx); toast('Hint locked first tile! 💡', 'gold'); renderTileUI(); }
+        };
+        $('btn-tile-submit').onclick = () => {
+          const built = q.type === 'unscramble' ? selected.map(i => tiles[i]).join('') : q.type === 'sentence' ? selected.map(i => tiles[i]).join(' ') : selected.map(i => q.options.indexOf(tiles[i])).join(',');
+          submitStudentAnswer(built);
+        };
+      };
+      renderTileUI();
+      return;
+    }
     if (q.type === 'open') {
       const responses = state.answers.filter(a => a.q_index === state.qIndex);
       optArea.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5';
@@ -2676,7 +2833,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     if (!p) return;
     const q = state.quiz.questions[state.qIndex];
     const isLightning = state.lightningEnabled && state.quiz.questions.length >= 2 && state.qIndex >= state.quiz.questions.length - 2;
-    const isCorrect = q.type === 'open' ? String(ans.choice).trim().length > 0 : String(ans.choice) === String(q.answer);
+    const isCorrect = checkQuestionAnswer(q, ans.choice);
     const elapsed = typeof ans.elapsed === 'number' ? ans.elapsed : (Date.now() - state.qStartTs) / 1000;
     const isCrit = isCorrect && elapsed <= 3.5;
 
@@ -2717,6 +2874,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function revealLearningTime() {
+    document.body.classList.remove('urgent-3s');
     clearInterval(state.hostTimerInterval);
     state.phase = 'learning';
     sfx.stopBGM();
@@ -2762,6 +2920,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function endGame() {
+    document.body.classList.remove('urgent-3s');
+    saveGameHistoryRecord();
     clearInterval(state.hostTimerInterval);
     document.body.classList.remove('lightning-mode');
     state.phase = 'end';
@@ -2853,6 +3013,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     }
     state.stuRoom = code;
     state.stuName = name;
+    try { localStorage.setItem('eba_stu_session_v1', JSON.stringify({ room: code, id: state.stuId, name, avatar: state.stuAvatar })); } catch (e) {}
     state.stuScore = 0; state.stuStreak = 0; state.stuCorrect = 0; state.stuWrong = 0;
     state.stuPowerups = { fire: 1, water: 1, bolt: 1, leaf: 1 };
     state.stuAnsweredQ = -1;
@@ -3079,6 +3240,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
               <option value="mc" ${q.type==='mc'?'selected':''}>Multiple Choice</option>
               <option value="tf" ${q.type==='tf'?'selected':''}>True / False</option>
               <option value="open" ${q.type==='open'?'selected':''}>Open Response / Poll</option>
+              <option value="unscramble" ${q.type==='unscramble'?'selected':''}>Unscramble Word</option>
+              <option value="sentence" ${q.type==='sentence'?'selected':''}>Arrange Sentence</option>
+              <option value="sequence" ${q.type==='sequence'?'selected':''}>Sequencing (Order)</option>
             </select>
             <label class="text-xs text-emerald-200 flex items-center gap-1">
               <span>⏱</span>
@@ -3099,7 +3263,24 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
         ${q.image ? `<div class="flex items-center gap-3 bg-black/30 p-2 rounded-xl"><img src="${q.image}" class="h-20 rounded-lg object-contain" /><button data-delimg="${idx}" class="text-xs text-rose-300 font-bold underline cursor-pointer bg-transparent border-0">Remove image</button></div>` : ''}
 
-        ${q.type !== 'open' ? `
+        ${(q.type === 'unscramble' || q.type === 'sentence') ? `
+          <div class="bg-black/30 rounded-xl p-2.5 border border-emerald-400/30 text-xs text-emerald-100 flex flex-col gap-1.5">
+            <label class="font-bold text-yellow-200">${q.type === 'unscramble' ? 'Target Word (letters auto-scrambled):' : 'Correct Sentence (words auto-scrambled):'}</label>
+            <input data-field="answer" data-idx="${idx}" class="arena-input font-quiz text-sm" value="${escapeHtml(q.answer)}" placeholder="${q.type==='unscramble'?'e.g. ELEPHANT':'e.g. The cat runs fast'}" />
+          </div>
+        ` : q.type === 'sequence' ? `
+          <div class="bg-black/30 rounded-xl p-2.5 border border-purple-400/30 text-xs text-purple-100 flex flex-col gap-1.5">
+            <label class="font-bold text-yellow-200">Correct Order (one step per box, top → bottom):</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${(q.options && q.options.length ? q.options : ['Step 1','Step 2','Step 3','Step 4']).map((opt, oi) => `
+                <div class="flex items-center gap-1.5">
+                  <span class="seq-badge">${oi+1}</span>
+                  <input data-opt="${idx}_${oi}" class="arena-input !py-1.5 !text-sm" value="${escapeHtml(opt)}" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : q.type !== 'open' ? `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             ${(q.type === 'tf' ? ['True', 'False'] : q.options).map((opt, oi) => `
               <div class="flex items-center gap-2 bg-black/25 rounded-xl p-1.5 border ${String(q.answer)===String(oi) ? 'border-emerald-400' : 'border-white/10'}">
@@ -3122,6 +3303,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           state.quiz.questions[i].type = el.value;
           if (el.value === 'tf') { state.quiz.questions[i].options = ['True', 'False']; state.quiz.questions[i].answer = '0'; }
           else if (el.value === 'mc' && state.quiz.questions[i].options.length < 4) { state.quiz.questions[i].options = ['Option A', 'Option B', 'Option C', 'Option D']; state.quiz.questions[i].answer = '0'; }
+          else if (el.value === 'unscramble') { state.quiz.questions[i].options = []; state.quiz.questions[i].answer = 'APPLE'; }
+          else if (el.value === 'sentence') { state.quiz.questions[i].options = []; state.quiz.questions[i].answer = 'The cat is happy'; }
+          else if (el.value === 'sequence') { state.quiz.questions[i].options = ['First', 'Second', 'Third', 'Fourth']; state.quiz.questions[i].answer = '0,1,2,3'; }
           renderQuizStudio();
         } else {
           state.quiz.questions[i][f] = f === 'time' ? parseInt(el.value, 10) || 20 : el.value;
@@ -3210,9 +3394,18 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         if (qs.length) { state.quiz.questions = qs; state.quiz.title = file.name.replace(/\.[^.]+$/, ''); saveQuiz(); renderQuizStudio(); toast(`Imported ${qs.length} questions!`, 'gold'); return; }
       }
       let rawText = '';
+      let extractedImages = [];
       if (ext === 'docx' && typeof mammoth !== 'undefined') {
-        const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-        rawText = res.value;
+        const res = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }, {
+          convertImage: mammoth.images.imgElement(img => img.read('base64').then(b64 => {
+            const src = `data:${img.contentType};base64,${b64}`;
+            extractedImages.push(src);
+            return { src };
+          }))
+        });
+        const tmp = document.createElement('div');
+        tmp.innerHTML = res.value.replace(/<\/p>|<br\s*\/?>|<\/li>/gi, '\n');
+        rawText = tmp.textContent || tmp.innerText || '';
       } else if (ext === 'pdf' && typeof pdfjsLib !== 'undefined') {
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
         const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
@@ -3226,10 +3419,15 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       }
       const parsed = parseFreeformQuizText(rawText);
       if (parsed.length) {
+        if (typeof extractedImages !== 'undefined' && extractedImages.length) {
+          extractedImages.forEach((imgSrc, idx) => {
+            if (parsed[idx]) parsed[idx].image = imgSrc;
+          });
+        }
         state.quiz.questions = parsed;
         state.quiz.title = file.name.replace(/\.[^.]+$/, '');
         saveQuiz(); renderQuizStudio();
-        toast(`Converted ${parsed.length} questions! Please review answers.`, 'gold');
+        toast(`Converted ${parsed.length} Qs${extractedImages.length?' + '+extractedImages.length+' images':''}! Please review.`, 'gold');
       } else {
         toast('Could not detect questions — try our CSV/Excel format!', 'rose');
       }
@@ -3338,7 +3536,6 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     // Student
     $('btn-stu-join').onclick = joinAsStudent;
     $('btn-stu-leave').onclick = () => { $('student-wait-card').classList.add('hidden'); $('student-join-card').classList.remove('hidden'); };
-    $('btn-stu-back-home').onclick = () => switchView('home');
     $('stu-powerup-bar').querySelectorAll('button').forEach(btn => {
       btn.onclick = () => {
         const pu = btn.dataset.pu;
@@ -3478,6 +3675,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     localBattle.count = count;
     localBattle.shuffle = $('opt-local-shuffle').checked;
     localBattle.allowFog = $('opt-local-fog').checked;
+    if ($('opt-local-shuffle-qs')?.checked) shuffleArrayInPlace(state.quiz.questions);
     localBattle.qIndex = 0;
     localBattle.paused = false;
     localBattle.teams = Array.from({ length: count }, (_, i) => ({
@@ -3523,6 +3721,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         }
       }
       t.optOrder = baseIdx;
+      t.tileOrder = null;
+      t.tileSel = [];
     });
 
     $('local-q-badge').textContent = `Q${idx + 1}/${state.quiz.questions.length}`;
@@ -3554,6 +3754,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const q = state.quiz.questions[localBattle.qIndex];
     const maxT = Math.max(5, parseInt(q?.time, 10) || state.defaultTime);
     $('local-timer-text').textContent = Math.max(0, localBattle.timerLeft);
+    document.body.classList.toggle('urgent-3s', localBattle.phase === 'question' && !localBattle.paused && localBattle.timerLeft <= 3 && localBattle.timerLeft > 0);
     const arc = $('local-timer-arc');
     if (arc) {
       const ratio = Math.max(0, Math.min(1, localBattle.timerLeft / maxT));
@@ -3593,7 +3794,26 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const optCols = q.type === 'tf' ? (c >= 3 ? 'grid-cols-1' : 'grid-cols-2') : (c >= 3 ? 'grid-cols-1' : 'grid-cols-2 grid-rows-2');
 
       let bodyHtml = '';
-      if (q.type === 'open') {
+      if (q.type === 'unscramble' || q.type === 'sentence' || q.type === 'sequence') {
+        if (!t.tileOrder) t.tileOrder = getScrambledTilesForQ(q);
+        if (!t.tileSel) t.tileSel = [];
+        const isSeq = q.type === 'sequence';
+        const slot = t.tileSel.length === 0
+          ? `<span class="text-[11px] text-emerald-300/75 font-semibold">${isSeq?'Tap in order':'Tap tiles...'}</span>`
+          : t.tileSel.map((i, pos) => `<span class="tile-answer-pill text-xs">${isSeq?(pos+1)+'. ':''}${escapeHtml(t.tileOrder[i])}</span>`).join('');
+        bodyHtml = `<div class="flex-1 min-h-0 flex flex-col justify-between gap-1.5 overflow-hidden">
+          <div class="tile-slot-bar !min-h-[34px] !py-1 shrink-0">${slot}</div>
+          <div class="flex-1 min-h-0 overflow-y-auto flex flex-wrap content-center justify-center gap-1.5">
+            ${t.tileOrder.map((val, i) => `<button type="button" data-ltile="${t.id}:${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} text-xs sm:text-sm !px-2.5 !py-1.5 ${t.tileSel.includes(i)?'tile-chip-used':''}">${escapeHtml(val)}</button>`).join('')}
+          </div>
+          <div class="grid grid-cols-4 gap-1 shrink-0">
+            <button data-lta="${t.id}:undo" class="gem-btn gem-obsidian py-1 text-[10px]">⌫</button>
+            <button data-lta="${t.id}:clear" class="gem-btn gem-fire py-1 text-[10px]">↻</button>
+            <button data-lta="${t.id}:hint" class="gem-btn gem-bolt py-1 text-[10px]">💡</button>
+            <button data-lta="${t.id}:send" class="gem-btn gem-leaf py-1 text-[10px]" ${t.tileSel.length===0?'disabled':''}>✅</button>
+          </div>
+        </div>`;
+      } else if (q.type === 'open') {
         bodyHtml = `<div class="team-opts-grid grid-cols-1">
           <button data-lteam="${t.id}" data-lchoice="open_ok" class="gem-btn gem-leaf font-quiz text-base sm:text-xl flex items-center justify-center gap-2">
             <span class="gem-sweep"></span>✅ Answered Correctly! (+pts)
@@ -3624,12 +3844,14 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
             <div class="font-game font-bold text-xl sm:text-2xl text-white">${t.isCrit ? 'CRITICAL HIT!' : 'CORRECT!'}</div>
             <div class="font-game font-bold text-2xl sm:text-3xl text-yellow-300">+${t.earned.toLocaleString()}${localBattle.count===1 ? ' / 10 pts' : ''}</div>
             <div class="text-xs text-emerald-100 mt-1">🔥 ${t.streak} Streak</div>
+            ${localBattle.count===1 ? `<button data-llearn="1" class="gem-btn gem-water px-4 py-1.5 text-xs mt-2">💡 Learn</button>` : ''}
           </div>`;
         } else if (t.locked) {
           overlayHtml = `<div class="team-overlay reveal-wrong-card">
             <div class="text-4xl mb-1">${t.activePU === 'water' ? '🛡️' : '❌'}</div>
             <div class="font-game font-bold text-xl sm:text-2xl text-white">${t.activePU === 'water' ? 'SHIELD SAVED!' : 'NOT QUITE'}</div>
-            <div class="text-xs text-rose-100 mt-1">Correct: <strong class="font-quiz">${q.type==='open' ? 'Open Poll' : escapeHtml(q.options[parseInt(q.answer,10)]||'')}</strong></div>
+            <div class="text-xs text-rose-100 mt-1">Correct: <strong class="font-quiz">${formatCorrectAnswerText(q)}</strong></div>
+            ${localBattle.count===1 ? `<button data-llearn="1" class="gem-btn gem-water px-4 py-1.5 text-xs mt-2">💡 Learn</button>` : ''}
           </div>`;
         } else {
           overlayHtml = `<div class="team-overlay">
@@ -3679,7 +3901,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         const elapsed = (Date.now() - localBattle.qStartTs) / 1000;
         t.locked = true;
         t.choice = choice;
-        t.isCorrect = q.type === 'open' ? true : String(choice) === String(q.answer);
+        t.isCorrect = checkQuestionAnswer(q, choice);
         t.isCrit = t.isCorrect && elapsed <= 3.5;
         sfx.click();
         renderLocalTeamsGrid();
@@ -3690,6 +3912,64 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           setTimeout(revealLocalQuestion, 180);
         }
       });
+    });
+
+    grid.querySelectorAll('[data-ltile]').forEach(btn => {
+      btn.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        if (localBattle.phase !== 'question' || localBattle.paused) return;
+        const [tid, idx] = btn.dataset.ltile.split(':').map(Number);
+        const t = localBattle.teams[tid];
+        if (!t || t.locked || t.tileSel.includes(idx)) return;
+        sfx.click();
+        t.tileSel.push(idx);
+        renderLocalTeamsGrid();
+      });
+    });
+    grid.querySelectorAll('[data-lta]').forEach(btn => {
+      btn.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        if (localBattle.phase !== 'question' || localBattle.paused) return;
+        const [tidStr, act] = btn.dataset.lta.split(':');
+        const t = localBattle.teams[+tidStr];
+        const q = state.quiz.questions[localBattle.qIndex];
+        if (!t || t.locked) return;
+        if (act === 'undo') { t.tileSel.pop(); sfx.click(); renderLocalTeamsGrid(); }
+        else if (act === 'clear') { t.tileSel = []; sfx.click(); renderLocalTeamsGrid(); }
+        else if (act === 'hint') {
+          sfx.powerup();
+          const firstTarget = q.type === 'unscramble' ? String(q.answer||'').trim().toUpperCase()[0] : q.type === 'sentence' ? String(q.answer||'').trim().split(/\s+/)[0] : (q.options||[])[0];
+          const matchIdx = (t.tileOrder||[]).findIndex((val, i) => !t.tileSel.includes(i) && val.toLowerCase() === String(firstTarget||'').toLowerCase());
+          if (matchIdx !== -1) { t.tileSel.unshift(matchIdx); toast('Hint locked first tile! 💡', 'gold'); renderLocalTeamsGrid(); }
+        } else if (act === 'send') {
+          const built = q.type === 'unscramble' ? t.tileSel.map(i => t.tileOrder[i]).join('') : q.type === 'sentence' ? t.tileSel.map(i => t.tileOrder[i]).join(' ') : t.tileSel.map(i => q.options.indexOf(t.tileOrder[i])).join(',');
+          const elapsed = (Date.now() - localBattle.qStartTs) / 1000;
+          t.locked = true; t.choice = built; t.isCorrect = checkQuestionAnswer(q, built); t.isCrit = t.isCorrect && elapsed <= 3.5;
+          sfx.click(); renderLocalTeamsGrid();
+          if (localBattle.teams.every(x => x.locked)) { clearInterval(localBattle.timerId); setTimeout(revealLocalQuestion, 180); }
+        }
+      });
+    });
+    grid.querySelectorAll('[data-llearn]').forEach(btn => {
+      btn.onclick = () => {
+        sfx.stopBGM();
+        const q = state.quiz.questions[localBattle.qIndex];
+        const lane = grid.querySelector('[data-lanediv="0"]');
+        if (!lane) return;
+        const ov = lane.querySelector('.team-overlay');
+        if (ov) ov.remove();
+        if (q.type === 'mc' || q.type === 'tf') {
+          lane.querySelectorAll('[data-lchoice]').forEach(b => {
+            if (String(b.dataset.lchoice) === String(q.answer)) b.classList.add('answer-correct');
+            else b.classList.add('answer-dim');
+          });
+        }
+        const tip = document.createElement('div');
+        tip.className = 'rounded-xl bg-emerald-950/95 border border-emerald-400/60 p-2.5 text-xs sm:text-sm text-emerald-100 shrink-0';
+        tip.innerHTML = `<strong class="text-yellow-300">💡 Learn Mode (BGM paused):</strong> ${escapeHtml(q.explanation || 'Correct answer: ' + formatCorrectAnswerText(q))}`;
+        lane.appendChild(tip);
+        toast('Learn Mode active — BGM paused', 'sky');
+      };
     });
 
     // Independent team power-ups
@@ -3835,12 +4115,167 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('btn-local-home').onclick = () => switchView('home');
   }
 
+
+  /* ==================== V5 HELPERS: TILES, HISTORY, SHUFFLE, SAMPLES ==================== */
+  function shuffleArrayInPlace(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function getScrambledTilesForQ(q) {
+    let tiles = [];
+    if (q.type === 'unscramble') tiles = String(q.answer || 'CAT').trim().toUpperCase().split('');
+    else if (q.type === 'sentence') tiles = String(q.answer || 'The cat runs').trim().split(/\s+/);
+    else if (q.type === 'sequence') tiles = [...(q.options || [])];
+    const copy = [...tiles];
+    if (copy.length > 1) {
+      shuffleArrayInPlace(copy);
+      if (copy.join('|') === tiles.join('|')) copy.reverse();
+    }
+    return copy;
+  }
+
+  function checkQuestionAnswer(q, choice) {
+    const c = String(choice || '').trim();
+    if (q.type === 'open') return c.length > 0;
+    if (q.type === 'unscramble') return c.toUpperCase() === String(q.answer || '').trim().toUpperCase();
+    if (q.type === 'sentence') return c.toLowerCase().replace(/\s+/g, ' ') === String(q.answer || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (q.type === 'sequence') {
+      const expected = (q.options || []).map((_, i) => i).join(',');
+      return c === expected;
+    }
+    return c === String(q.answer);
+  }
+
+  function formatCorrectAnswerText(q) {
+    if (q.type === 'open') return 'Open Poll';
+    if (q.type === 'unscramble' || q.type === 'sentence') return escapeHtml(String(q.answer || ''));
+    if (q.type === 'sequence') return escapeHtml((q.options || []).join(' → '));
+    return escapeHtml((q.options || [])[parseInt(q.answer, 10)] || '');
+  }
+
+  function saveGameHistoryRecord() {
+    try {
+      const ranked = getRankedPlayers();
+      if (!ranked.length) return;
+      const hist = JSON.parse(localStorage.getItem('eba_history_v1') || '[]');
+      hist.unshift({
+        date: new Date().toLocaleString(),
+        title: state.quiz.title,
+        players: ranked.map((p, i) => ({ rank: i + 1, name: p.name, correct: p.correct, wrong: p.wrong, score: p.score }))
+      });
+      localStorage.setItem('eba_history_v1', JSON.stringify(hist.slice(0, 5)));
+    } catch (e) {}
+  }
+
+  function renderScoreHistory() {
+    const root = $('history-list');
+    if (!root) return;
+    let hist = [];
+    try { hist = JSON.parse(localStorage.getItem('eba_history_v1') || '[]'); } catch (e) {}
+    if (!hist.length) {
+      root.innerHTML = `<div class="text-center py-6 text-emerald-300/75 text-sm">No finished live games saved yet.</div>`;
+      return;
+    }
+    root.innerHTML = hist.map((rec, i) => `
+      <div class="rounded-2xl bg-black/35 border border-emerald-400/25 p-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-game font-bold text-sm sm:text-base text-white">${escapeHtml(rec.title)}</div>
+          <div class="text-[11px] text-emerald-300/80">${escapeHtml(rec.date)} • ${rec.players.length} players • Winner: <strong class="text-yellow-300">${escapeHtml(rec.players[0]?.name || '-')}</strong></div>
+        </div>
+        <button data-exphist="${i}" class="gem-btn gem-bolt px-3 py-1.5 text-xs">📥 Export CSV</button>
+      </div>
+    `).join('');
+    root.querySelectorAll('[data-exphist]').forEach(btn => {
+      btn.onclick = () => {
+        const rec = hist[+btn.dataset.exphist];
+        if (!rec) return;
+        const rows = rec.players.map(p => [p.rank, `"${p.name.replace(/"/g,'""')}"`, p.correct, p.wrong, p.score].join(','));
+        downloadFile(`${rec.title.replace(/\W+/g,'_')}_history.csv`, ['Rank,Challenger,Correct,Wrong,Score', ...rows].join('\n'), 'text/csv');
+      };
+    });
+  }
+
+  function wireV5Events() {
+    $('btn-host-live-qr').onclick = () => {
+      $('live-stu-qr-code').textContent = state.roomCode;
+      renderQR($('live-stu-qr-box'), `${getJoinBaseUrl()}#join=${state.roomCode}`);
+      $('modal-student-qr').classList.remove('hidden');
+    };
+    $('btn-close-stu-qr-modal').onclick = () => $('modal-student-qr').classList.add('hidden');
+
+    $('btn-stu-back-lobby').onclick = () => {
+      state.stuAnsweredQ = -1; state.stuRevealedQ = -1;
+      $('student-end-card').classList.add('hidden');
+      $('student-wait-card').classList.remove('hidden');
+      $('stu-wait-avatar').innerHTML = getAvatar(state.stuAvatar).svg;
+      $('stu-wait-name').textContent = state.stuName;
+      $('stu-wait-room').textContent = state.stuRoom;
+    };
+    $('btn-stu-exit-game').onclick = () => {
+      try { localStorage.removeItem('eba_stu_session_v1'); } catch (e) {}
+      state.stuRoom = ''; state.stuName = ''; state.stuAnsweredQ = -1; state.stuRevealedQ = -1;
+      $('student-end-card').classList.add('hidden');
+      $('student-wait-card').classList.add('hidden');
+      $('student-play-card').classList.add('hidden');
+      $('student-join-card').classList.remove('hidden');
+      toast('Exited room safely', 'sky');
+    };
+
+    $('btn-add-unscramble').onclick = () => {
+      state.quiz.questions.push({ id: 'q_' + Date.now(), type: 'unscramble', text: 'Unscramble this animal name!', options: [], answer: 'TIGER', time: 25, image: '', explanation: 'T-I-G-E-R!' });
+      saveQuiz(); renderQuizStudio(); toast('Added Unscramble sample!', 'gold');
+    };
+    $('btn-add-sentence').onclick = () => {
+      state.quiz.questions.push({ id: 'q_' + Date.now(), type: 'sentence', text: 'Arrange the words to make a correct sentence:', options: [], answer: 'I love learning English', time: 30, image: '', explanation: 'Subject + Verb + Object: I love learning English.' });
+      saveQuiz(); renderQuizStudio(); toast('Added Sentence sample!', 'gold');
+    };
+    $('btn-add-sequence').onclick = () => {
+      state.quiz.questions.push({ id: 'q_' + Date.now(), type: 'sequence', text: 'Put the daily routine in order:', options: ['Wake up', 'Brush teeth', 'Eat breakfast', 'Go to school'], answer: '0,1,2,3', time: 25, image: '', explanation: 'First wake up, brush teeth, eat breakfast, then go to school!' });
+      saveQuiz(); renderQuizStudio(); toast('Added Sequencing sample!', 'gold');
+    };
+
+    $('tab-history').onclick = () => {
+      $('panel-quiz-editor').classList.add('hidden');
+      $('panel-supabase').classList.add('hidden'); $('panel-supabase').classList.remove('flex');
+      $('panel-history').classList.remove('hidden'); $('panel-history').classList.add('flex');
+      renderScoreHistory();
+    };
+    $('tab-quiz-editor').addEventListener('click', () => { $('panel-history').classList.add('hidden'); $('panel-history').classList.remove('flex'); });
+    $('tab-supabase').addEventListener('click', () => { $('panel-history').classList.add('hidden'); $('panel-history').classList.remove('flex'); });
+    $('btn-clear-history').onclick = () => { try { localStorage.removeItem('eba_history_v1'); } catch (e) {} renderScoreHistory(); toast('History cleared', 'sky'); };
+
+    try {
+      const sess = JSON.parse(localStorage.getItem('eba_stu_session_v1') || 'null');
+      if (sess && sess.room && sess.name && location.hash.startsWith('#join=')) {
+        state.stuId = sess.id || state.stuId;
+        state.stuRoom = sess.room;
+        state.stuName = sess.name;
+        state.stuAvatar = sess.avatar || BEAST_AVATARS[0].id;
+        $('stu-code-input').value = sess.room;
+        $('stu-name-input').value = sess.name;
+        $('student-join-card').classList.add('hidden');
+        $('student-wait-card').classList.remove('hidden');
+        $('stu-wait-avatar').innerHTML = getAvatar(state.stuAvatar).svg;
+        $('stu-wait-name').textContent = sess.name;
+        $('stu-wait-room').textContent = sess.room;
+        ensureSupabaseChannel(sess.room);
+        broadcastLocal('REJOIN', { room: sess.room, id: state.stuId, name: sess.name, avatar_id: state.stuAvatar });
+        toast('Auto-reconnected to live game! Scores preserved!', 'emerald');
+      }
+    } catch (e) {}
+  }
+
   function boot() {
     $('header-crest').innerHTML = createArenaCrestSVG(42);
     $('hero-crest').innerHTML = createArenaCrestSVG('100%');
     initParticles();
     initEvents();
     wireLocalModeEvents();
+    wireV5Events();
     syncQuizMetaUI();
 
     // Load saved Supabase config if present
@@ -3916,7 +4351,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       </label>
       <label class="flex items-center gap-1.5 cursor-pointer">
         <input id="opt-local-fog" type="checkbox" checked class="accent-purple-400 w-4 h-4" />
-        <span>🌀 Cosmic Fog power-up</span>
+        <span>🌀 Cosmic Fog</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="opt-local-shuffle-qs" type="checkbox" class="accent-sky-400 w-4 h-4" />
+        <span>🔀 Shuffle Qs</span>
       </label>
     </div>
   </div>
@@ -3954,6 +4393,18 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         <tbody id="host-final-table"></tbody>
       </table>
     </div>
+  </div>
+</div>
+
+<!-- Modal: Live Late-Join Student QR Popup -->
+<div id="modal-student-qr" class="hidden fixed inset-0 z-[93] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-sm text-center pop-in relative">
+    <button id="btn-close-stu-qr-modal" class="absolute top-3 right-3 gem-btn gem-obsidian w-9 h-9 text-sm">✕</button>
+    <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">Late Joiner Access</div>
+    <h3 class="font-game font-bold text-2xl text-white mt-1">Scan to Join Live!</h3>
+    <div id="live-stu-qr-box" class="bg-white p-3 rounded-2xl w-48 mx-auto my-4 qr-box shadow-[0_0_24px_rgba(56,189,248,0.45)]"></div>
+    <div class="text-sm text-emerald-100">Game Code: <strong id="live-stu-qr-code" class="font-mono text-2xl text-yellow-300 tracking-widest"></strong></div>
+    <p class="text-[11px] text-emerald-300/75 mt-2">Students can jump straight in without pausing the game!</p>
   </div>
 </div>
 </body>
