@@ -1144,20 +1144,26 @@
         <span>⚡</span> Created by Teacher Mikee
       </div>
 
-      <!-- 4 Compact Entry Buttons in 1 Horizontal Row -->
+      <!-- 4 Primary Mode Buttons in 1 Horizontal Row -->
       <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-4xl mx-auto pt-1">
-        <button id="go-host" class="gem-btn gem-leaf px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
-          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🏟️</span><span>Host Arena</span>
+        <button id="go-host" class="gem-btn gem-leaf px-3 py-3 sm:py-3.5 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap font-bold">
+          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🏟️</span><span>Live Arena</span>
         </button>
-        <button id="go-student" class="gem-btn gem-water px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
-          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🐾</span><span>Join Student</span>
+        <button id="go-home-solo" type="button" class="gem-btn gem-water px-3 py-3 sm:py-3.5 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap font-bold">
+          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🌟</span><span>Solo Mode</span>
         </button>
-        <button id="go-remote" class="gem-btn gem-fire px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
-          <span class="gem-sweep"></span><span class="text-base sm:text-lg">📱</span><span>Remote</span>
+        <button id="go-home-team" type="button" class="gem-btn gem-fire px-3 py-3 sm:py-3.5 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap font-bold">
+          <span class="gem-sweep"></span><span class="text-base sm:text-lg">⚔️</span><span>Team Mode</span>
         </button>
-        <button id="go-studio" class="gem-btn gem-cosmic px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
-          <span class="gem-sweep"></span><span class="text-base sm:text-lg">📚</span><span>Quiz Studio</span>
+        <button id="go-studio" class="gem-btn gem-cosmic px-3 py-3 sm:py-3.5 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap font-bold">
+          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🛠️</span><span>Quiz Studio</span>
         </button>
+      </div>
+      <!-- Discreet Secondary Links for manual code join / remote -->
+      <div class="flex items-center justify-center gap-4 pt-2 text-[11px] sm:text-xs text-emerald-200/80 font-semibold">
+        <button id="go-student" type="button" class="hover:text-yellow-200 underline underline-offset-2 bg-transparent border-0 cursor-pointer">🐾 Join by Code</button>
+        <span class="opacity-40">•</span>
+        <button id="go-remote" type="button" class="hover:text-yellow-200 underline underline-offset-2 bg-transparent border-0 cursor-pointer">📱 Teacher Remote</button>
       </div>
 
       <!-- Active Quiz Pill -->
@@ -1179,28 +1185,46 @@
   <section id="view-host" class="hidden flex-1 flex flex-col gap-3">
     <!-- HOST SUB-VIEW: LOBBY (QR LEFT | PLAYERS RIGHT, NO SCROLL) -->
     <div id="host-lobby" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-      <!-- LEFT SIDE: QR Code + Game Code + Controls -->
-      <div class="lg:col-span-5 glass-panel rounded-3xl p-4 flex flex-col justify-between gap-2.5 min-h-0">
-        <div class="flex items-center justify-between gap-2">
+      <!-- LEFT SIDE: BIG CLEAN QR SPOTLIGHT (No button clutter!) -->
+      <div class="lg:col-span-5 glass-panel rounded-3xl p-4 flex flex-col items-center justify-between gap-2 min-h-0">
+        <div class="w-full flex items-center justify-between gap-2">
           <span class="px-2.5 py-1 rounded-full bg-yellow-400/20 border border-yellow-400/45 text-yellow-200 text-[11px] font-bold uppercase tracking-wider">Lobby Open</span>
+          <span id="host-pace-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold">👨‍🏫 Teacher Paced</span>
           <span class="text-[11px] text-emerald-300/90 font-semibold">PIN: <strong id="host-remote-pin" class="text-yellow-300 font-mono">1234</strong></span>
         </div>
 
-        <div class="flex flex-col items-center text-center gap-1.5">
-          <div class="text-[11px] uppercase tracking-widest text-emerald-300/80 font-bold">Game Code</div>
-          <div id="host-room-code" class="font-game font-bold text-[clamp(2.1rem,4.5vw,3.4rem)] tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-yellow-400 select-all leading-none">------</div>
-          <div class="bg-white p-2.5 rounded-2xl shadow-[0_0_26px_rgba(16,185,129,0.45)] qr-box my-1" style="width:clamp(120px,22vh,196px);" id="student-qr-box"></div>
-          <div class="text-[11px] font-bold text-emerald-200 uppercase tracking-wider">Scan QR to Join Arena</div>
-          <div class="text-[10px] text-emerald-300/70 truncate max-w-full" id="student-join-hint">Local preview: use "Join as Student" or open a 2nd tab</div>
+        <div class="flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-2 w-full">
+          <div class="text-xs uppercase tracking-widest text-emerald-300/85 font-bold">Game Code</div>
+          <div id="host-room-code" class="font-game font-bold text-[clamp(2.2rem,5vw,3.8rem)] tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-yellow-400 select-all leading-none">------</div>
+          <div class="bg-white p-3.5 rounded-3xl shadow-[0_0_32px_rgba(16,185,129,0.5)] qr-box my-1 flex items-center justify-center" style="width:clamp(180px,34vh,300px);height:clamp(180px,34vh,300px);" id="student-qr-box"></div>
+          <div class="text-xs sm:text-sm font-bold text-emerald-200 uppercase tracking-wider">Scan QR Code to Join Arena</div>
+          <div class="text-[10px] text-emerald-300/70 truncate max-w-full" id="student-join-hint">Open link on student devices or scan above</div>
         </div>
+      </div>
 
-        <div class="flex flex-col gap-2">
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-host-start" class="gem-btn gem-leaf py-2.5 text-sm sm:text-base col-span-2">🚀 Start Battle</button>
-            <button id="btn-host-add-bots" class="gem-btn gem-water py-2 text-xs sm:text-sm">+ Demo Class (8)</button>
+      <!-- RIGHT SIDE: Controls + Pace Mode + Players Grid -->
+      <div class="lg:col-span-7 glass-panel rounded-3xl p-4 flex flex-col gap-2.5 min-h-0">
+        <!-- Moved Lobby Controls -->
+        <div class="flex flex-col gap-2 bg-black/25 rounded-2xl p-2.5 border border-emerald-400/20">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button id="btn-host-start" class="gem-btn gem-leaf py-2.5 text-sm sm:text-base col-span-2 font-bold">🚀 Start Battle</button>
+            <button id="btn-host-add-bots" class="gem-btn gem-water py-2 text-xs sm:text-sm">+ Demo (8)</button>
             <button id="btn-host-remote-qr" class="gem-btn gem-fire py-2 text-xs sm:text-sm">📱 Remote QR</button>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-200/90 bg-black/25 rounded-xl px-2.5 py-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-200/95">
+            <div class="inline-flex rounded-xl bg-black/40 p-0.5 border border-emerald-400/30">
+              <button type="button" id="btn-pace-teacher" class="px-2.5 py-1 rounded-lg font-bold text-[11px] bg-emerald-500 text-white border-0 cursor-pointer">👨‍🏫 Wait for Teacher</button>
+              <button type="button" id="btn-pace-indep" class="px-2.5 py-1 rounded-lg font-bold text-[11px] text-emerald-200 bg-transparent border-0 cursor-pointer">🏁 Independent Race</button>
+            </div>
+            <label id="host-race-time-wrap" class="hidden flex items-center gap-1 cursor-pointer">
+              <span class="font-bold text-yellow-200">Race Time:</span>
+              <select id="host-race-mins" class="arena-input !w-auto !py-0.5 !px-1.5 text-xs font-bold">
+                <option value="3">3 min</option>
+                <option value="5" selected>5 min</option>
+                <option value="8">8 min</option>
+                <option value="10">10 min</option>
+              </select>
+            </label>
             <label class="flex items-center gap-1 cursor-pointer">
               <span class="font-bold">Time/Q:</span>
               <input id="host-default-time" type="number" min="5" max="120" value="20" class="arena-input !w-12 !py-0.5 !px-1 text-center text-xs font-bold" />
@@ -1217,10 +1241,6 @@
             <button id="btn-host-new-code" class="text-sky-300 hover:text-white font-bold bg-transparent border-0 cursor-pointer">↻ New</button>
           </div>
         </div>
-      </div>
-
-      <!-- RIGHT SIDE: Players Grid + Loaded Quiz Pill -->
-      <div class="lg:col-span-7 glass-panel rounded-3xl p-4 flex flex-col gap-2.5 min-h-0">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
           <h2 class="font-game font-bold text-lg sm:text-xl text-emerald-100 flex items-center gap-2">
             <span>⚔️ Challengers Ready</span>
@@ -1278,7 +1298,7 @@
               <div id="host-q-img-wrap" class="hidden shrink-0 flex items-center justify-center">
                 <img id="host-q-img" title="Click to zoom picture" class="h-[clamp(96px,23vh,225px)] w-auto max-w-[40vw] rounded-2xl border-2 border-emerald-400/60 shadow-xl object-contain bg-black/35" alt="Question visual" />
               </div>
-              <h2 id="host-q-text" class="flex-1 min-w-0 font-quiz text-[clamp(1.3rem,3.1vw,2.75rem)] text-white leading-snug text-center">Loading Question...</h2>
+              <h2 id="host-q-text" class="flex-1 min-w-0 font-quiz text-[clamp(1.5rem,3.6vw,3.3rem)] text-white leading-snug text-center">Loading Question...</h2>
             </div>
           </div>
 
@@ -2310,6 +2330,54 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if (state.view === 'remote' && msg.room === state.remRoom) {
         applySnapshotToRemote(msg.payload);
       }
+    } else if (msg.type === 'RACE_START' && state.view === 'student' && msg.room === state.stuRoom) {
+      state.stuRaceQuestions = msg.payload.questions || [];
+      state.stuRaceIdx = 0;
+      state.stuRaceActive = true;
+      state.stuAnsweredQ = -1;
+      const q0 = state.stuRaceQuestions[0];
+      if (q0) {
+        $('student-wait-card').classList.add('hidden');
+        $('student-end-card').classList.add('hidden');
+        $('student-play-card').classList.remove('hidden');
+        $('stu-q-wrap').classList.remove('hidden');
+        $('stu-powerup-bar').classList.remove('hidden');
+        $('stu-status-banner').classList.add('hidden');
+        $('stu-answer-pad').classList.remove('hidden');
+        $('stu-q-label').textContent = `🏁 Race Q1 / ${state.stuRaceQuestions.length}`;
+        $('stu-q-text').textContent = q0.text;
+        if (q0.image) { $('stu-q-img').src = q0.image; $('stu-q-img-wrap').classList.remove('hidden'); }
+        else $('stu-q-img-wrap').classList.add('hidden');
+        renderStudentAnswerPad(q0, 0);
+      }
+    } else if (msg.type === 'RACE_TICK' && state.view === 'student' && msg.room === state.stuRoom && state.stuRaceActive) {
+      $('stu-timer-text').textContent = formatRaceClock(msg.payload.leftSec);
+    } else if (msg.type === 'RACE_PROGRESS' && state.view === 'host' && msg.room === state.roomCode && state.livePaceMode === 'independent') {
+      const rp = msg.payload;
+      const pl = state.players.find(x => x.id === rp.id);
+      if (pl) {
+        if (rp.isCorrect) {
+          pl.correct = (pl.correct || 0) + 1;
+          pl.streak = (pl.streak || 0) + 1;
+          pl.score = (pl.score || 0) + (rp.pts || 100);
+          if (pl.streak >= 3) pushRaceTicker(`🔥 ${pl.name} is on a ${pl.streak}× Streak!`);
+        } else {
+          pl.wrong = (pl.wrong || 0) + 1;
+          pl.streak = 0;
+        }
+        state.raceProgress[pl.id] = { qIdx: rp.qIdx, done: !!rp.done, finishRank: 0 };
+        if (rp.done && !state.raceFinishers.includes(pl.id)) {
+          state.raceFinishers.push(pl.id);
+          const fPos = state.raceFinishers.length;
+          const bonus = fPos === 1 ? 500 : fPos === 2 ? 300 : fPos === 3 ? 150 : 0;
+          if (bonus > 0) { pl.score += bonus; pushRaceTicker(`🏆 ${pl.name} finished #${fPos}! +${bonus} Speed Bonus!`); }
+          else pushRaceTicker(`🏁 ${pl.name} finished the race!`);
+        }
+        renderRaceScoreboard();
+      }
+    } else if (msg.type === 'RACE_END' && state.view === 'student' && msg.room === state.stuRoom) {
+      state.stuRaceActive = false;
+      applySnapshotToStudent({ phase: 'end', leaderboard: msg.payload.leaderboard || [] });
     }
   }
 
@@ -2343,7 +2411,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     if (!tickOnly && q) {
       // V9: Never send massive base64 image blobs over Supabase Broadcast (exceeds websocket limit & freezes Q5+!)
       // External https:// URLs or tiny (<18KB) thumbnails stay visible on student devices; Smartboard always shows full HD image.
-      const safeLiveImg = (typeof q.image === 'string' && q.image.length > 0 && (!q.image.startsWith('data:') || q.image.length < 18000)) ? q.image : '';
+      const liveImgSrc = q._thumb || q.image || '';
+      const safeLiveImg = (typeof liveImgSrc === 'string' && liveImgSrc.length > 0 && (!liveImgSrc.startsWith('data:') || liveImgSrc.length < 28000)) ? liveImgSrc : '';
       snap.question = { id: q.id, type: q.type, text: q.text, options: q.options, answer: state.phase === 'learning' ? q.answer : null, image: safeLiveImg, time: q.time };
     }
     return snap;
@@ -3317,6 +3386,40 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function submitStudentAnswer(choice) {
+    if (state.stuRaceActive && Array.isArray(state.stuRaceQuestions)) {
+      const rq = state.stuRaceQuestions[state.stuRaceIdx];
+      if (!rq) return;
+      const ok = checkQuestionAnswer(rq, choice);
+      const pts = ok ? (1000 + Math.min(5, state.stuStreak) * 150) : 0;
+      if (ok) { state.stuScore += pts; state.stuStreak++; state.stuCorrect++; sfx.correct(); }
+      else { state.stuStreak = 0; state.stuWrong++; sfx.wrong(); }
+      $('stu-hud-score').textContent = state.stuScore.toLocaleString();
+      $('stu-hud-streak').textContent = state.stuStreak;
+      const nextIdx = state.stuRaceIdx + 1;
+      const done = nextIdx >= state.stuRaceQuestions.length;
+      broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, qIdx: nextIdx, done, isCorrect: ok, pts });
+      toast(ok ? `✅ +${pts} pts!` : '❌ Next question!', ok ? 'emerald' : 'rose');
+      if (done) {
+        $('stu-answer-pad').classList.add('hidden');
+        $('stu-q-wrap').classList.add('hidden');
+        $('stu-powerup-bar').classList.add('hidden');
+        const b = $('stu-status-banner');
+        b.classList.remove('hidden');
+        $('stu-status-icon').innerHTML = `<div class="w-28 h-28 mx-auto mb-2 float-slow">${getAvatar(state.stuAvatar).svg}</div>`;
+        $('stu-status-title').textContent = '🏁 Race Finished!';
+        $('stu-status-sub').textContent = `Final Score: ${state.stuScore.toLocaleString()} pts • Watch the Smartboard!`;
+      } else {
+        state.stuRaceIdx = nextIdx;
+        const nq = state.stuRaceQuestions[nextIdx];
+        $('stu-answer-pad').dataset.qid = '';
+        $('stu-q-label').textContent = `🏁 Race Q${nextIdx + 1} / ${state.stuRaceQuestions.length}`;
+        $('stu-q-text').textContent = nq.text;
+        if (nq.image) { $('stu-q-img').src = nq.image; $('stu-q-img-wrap').classList.remove('hidden'); }
+        else $('stu-q-img-wrap').classList.add('hidden');
+        renderStudentAnswerPad(nq, nextIdx);
+      }
+      return;
+    }
     state.stuAnsweredQ = typeof state.stuCurrentQIndex === 'number' ? state.stuCurrentQIndex : (parseInt($('stu-q-label').textContent.match(/\d+/)?.[0] || '1', 10) - 1);
     broadcastLocal('ANSWER', {
       room: state.stuRoom,
@@ -4005,19 +4108,31 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         if (!t.tileOrder) t.tileOrder = getScrambledTilesForQ(q);
         if (!t.tileSel) t.tileSel = [];
         const isSeq = q.type === 'sequence';
-        const slot = t.tileSel.length === 0
-          ? `<span class="text-[11px] text-emerald-300/75 font-semibold">${isSeq?'Tap in order':'Tap tiles...'}</span>`
-          : t.tileSel.map((i, pos) => `<span class="tile-answer-pill text-xs">${isSeq?(pos+1)+'. ':''}${escapeHtml(t.tileOrder[i])}</span>`).join('');
-        bodyHtml = `<div class="flex-1 min-h-0 flex flex-col justify-between gap-1.5 overflow-hidden">
-          <div class="tile-slot-bar !min-h-[34px] !py-1 shrink-0">${slot}</div>
-          <div class="flex-1 min-h-0 overflow-y-auto flex flex-wrap content-center justify-center gap-1.5">
-            ${t.tileOrder.map((val, i) => `<button type="button" data-ltile="${t.id}:${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} text-xs sm:text-sm !px-2.5 !py-1.5 ${t.tileSel.includes(i)?'tile-chip-used':''}">${escapeHtml(val)}</button>`).join('')}
+        const isSolo = c === 1;
+        const blankCount = t.tileOrder.length;
+        const slotsArr = [];
+        for (let pos = 0; pos < blankCount; pos++) {
+          if (pos < t.tileSel.length) {
+            const idxVal = t.tileSel[pos];
+            slotsArr.push(`<button type="button" data-ltilerm="${t.id}:${pos}" title="Tap to remove" class="tile-answer-pill ${isSolo?'text-xl sm:text-3xl px-4 py-2':'text-xs sm:text-sm px-2 py-1'} border-0 cursor-pointer hover:brightness-125">${isSeq?(pos+1)+'. ':''}${escapeHtml(t.tileOrder[idxVal])}</button>`);
+          } else {
+            slotsArr.push(`<span class="inline-flex items-center justify-center rounded-xl border-2 border-dashed border-emerald-400/45 bg-black/30 ${isSolo?'min-w-[52px] h-[50px] text-lg':'min-w-[26px] h-[28px] text-[10px]'} text-emerald-300/45 font-bold">${isSeq?(pos+1):'_'}</span>`);
+          }
+        }
+        const chipSize = isSolo
+          ? (q.type === 'unscramble' ? 'text-2xl sm:text-4xl !px-6 !py-4 min-w-[66px]' : 'text-lg sm:text-2xl !px-5 !py-3.5')
+          : 'text-sm sm:text-base !px-3.5 !py-2';
+        const actionSize = isSolo ? 'py-3.5 sm:py-4 text-sm sm:text-lg font-bold' : 'py-2 text-xs font-bold';
+        bodyHtml = `<div class="flex-1 min-h-0 flex flex-col justify-between ${isSolo?'gap-3':'gap-2'} overflow-hidden">
+          <div class="tile-slot-bar ${isSolo?'!min-h-[76px] !py-3 !px-3':'!min-h-[42px] !py-1.5'} shrink-0 flex flex-wrap items-center justify-center gap-2">${slotsArr.join('')}</div>
+          <div class="flex-1 min-h-0 overflow-y-auto flex flex-wrap content-center justify-center ${isSolo?'gap-3 sm:gap-4 p-2':'gap-2 p-1'}">
+            ${t.tileOrder.map((val, i) => `<button type="button" data-ltile="${t.id}:${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} ${chipSize} ${t.tileSel.includes(i)?'tile-chip-used':''}">${escapeHtml(val)}</button>`).join('')}
           </div>
-          <div class="grid grid-cols-4 gap-1 shrink-0">
-            <button data-lta="${t.id}:undo" class="gem-btn gem-obsidian py-1 text-[10px]">⌫</button>
-            <button data-lta="${t.id}:clear" class="gem-btn gem-fire py-1 text-[10px]">↻</button>
-            <button data-lta="${t.id}:hint" class="gem-btn gem-bolt py-1 text-[10px]">💡</button>
-            <button data-lta="${t.id}:send" class="gem-btn gem-leaf py-1 text-[10px]" ${t.tileSel.length===0?'disabled':''}>✅</button>
+          <div class="grid grid-cols-4 ${isSolo?'gap-2.5':'gap-1.5'} shrink-0">
+            <button type="button" data-lta="${t.id}:undo" class="gem-btn gem-obsidian ${actionSize}">⌫ Undo</button>
+            <button type="button" data-lta="${t.id}:clear" class="gem-btn gem-fire ${actionSize}">↻ Clear</button>
+            <button type="button" data-lta="${t.id}:hint" class="gem-btn gem-bolt ${actionSize}">💡 Hint</button>
+            <button type="button" data-lta="${t.id}:send" class="gem-btn gem-leaf ${actionSize}" ${t.tileSel.length===0?'disabled':''}>✅ Send</button>
           </div>
         </div>`;
       } else if (q.type === 'open') {
@@ -4126,6 +4241,17 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       });
     });
 
+    grid.querySelectorAll('[data-ltilerm]').forEach(btn => {
+      btn.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        const [tid, posStr] = btn.dataset.ltilerm.split(':');
+        const t = localBattle.teams.find(x => x.id === +tid);
+        if (!t || t.locked || localBattle.revealed) return;
+        sfx.click();
+        t.tileSel.splice(+posStr, 1);
+        renderLocalTeamsGrid();
+      });
+    });
     grid.querySelectorAll('[data-ltile]').forEach(btn => {
       btn.addEventListener('pointerdown', ev => {
         ev.preventDefault();
@@ -4553,7 +4679,217 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     }
   })();
 
-    wireV5Events();
+  
+  /* ==================== V11: MODE PICKER, THUMBS & INDEPENDENT RACE ==================== */
+  state.livePaceMode = 'teacher'; // 'teacher' | 'independent'
+  state.raceTotalSec = 300;
+  state.raceLeftSec = 300;
+  state.raceTimerId = null;
+  state.raceProgress = {}; // { playerId: { qIdx, done, finishRank } }
+  state.raceFinishers = [];
+  let teamSetupCount = 2;
+  let teamSetupTime = 20;
+
+  function makeQuestionThumbAsync(q) {
+    if (!q || !q.image || typeof q.image !== 'string' || !q.image.startsWith('data:') || q._thumb) return;
+    if (q.image.length < 24000) { q._thumb = q.image; return; }
+    try {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 300;
+        const scale = Math.min(1, maxW / (img.width || 1));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round((img.width || maxW) * scale));
+        c.height = Math.max(1, Math.round((img.height || maxW) * scale));
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        q._thumb = c.toDataURL('image/jpeg', 0.56);
+      };
+      img.src = q.image;
+    } catch (e) {}
+  }
+  function precompressAllQuizThumbs() {
+    (state.quiz && state.quiz.questions || []).forEach(makeQuestionThumbAsync);
+  }
+
+  function formatRaceClock(sec) {
+    const s = Math.max(0, sec | 0);
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function pushRaceTicker(msg) {
+    const el = $('race-battle-ticker');
+    if (el) { el.textContent = msg; el.classList.remove('pop-in'); void el.offsetWidth; el.classList.add('pop-in'); }
+  }
+
+  function renderRaceScoreboard() {
+    const grid = $('race-lb-grid');
+    if (!grid) return;
+    const totalQ = Math.max(1, state.quiz.questions.length);
+    const ranked = getRankedPlayers();
+    grid.innerHTML = ranked.map((p, idx) => {
+      const av = getAvatar(p.avatar_id);
+      const prog = state.raceProgress[p.id] || { qIdx: 0, done: false, finishRank: 0 };
+      const qNum = prog.done ? totalQ : Math.min(totalQ, (prog.qIdx || 0) + 1);
+      const pct = Math.round(((prog.done ? totalQ : (prog.qIdx || 0)) / totalQ) * 100);
+      const medal = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+      const aura = getStreakAuraClass(p.streak);
+      return `<div class="glass-panel rounded-2xl p-3 flex flex-col gap-2 border ${idx === 0 ? 'border-yellow-300/70 leader-glow' : 'border-emerald-400/30'}">
+        <div class="flex items-center gap-2.5">
+          <div class="text-lg font-game font-bold w-8 text-center text-yellow-200">${medal}</div>
+          <div class="w-12 h-12 rounded-full shrink-0 ${aura}">${av.svg}</div>
+          <div class="flex-1 min-w-0">
+            <div class="font-game font-bold text-base text-white truncate">${escapeHtml(p.name)}</div>
+            <div class="text-[11px] text-emerald-200 font-bold flex items-center gap-2">
+              <span>${prog.done ? '🏁 Finished!' : `Q${qNum} / ${totalQ}`}</span>
+              ${p.streak >= 2 ? `<span class="text-amber-300">🔥 ${p.streak}</span>` : ''}
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-game font-bold text-xl text-yellow-200 leading-none">${p.score.toLocaleString()}</div>
+            <div class="text-[10px] text-emerald-300 font-bold">PTS</div>
+          </div>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-black/50 overflow-hidden border border-emerald-400/20">
+          <div class="h-full bg-gradient-to-r from-emerald-400 to-yellow-300 transition-all duration-300" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function startIndependentRaceHost() {
+    precompressAllQuizThumbs();
+    state.raceProgress = {};
+    state.raceFinishers = [];
+    state.players.forEach(p => { state.raceProgress[p.id] = { qIdx: 0, done: false, finishRank: 0 }; });
+    const mins = parseInt($('host-race-mins').value, 10) || 5;
+    state.raceTotalSec = mins * 60;
+    state.raceLeftSec = state.raceTotalSec;
+    $('race-room-pill').textContent = `Room: ${state.roomCode}`;
+    $('race-timer-display').textContent = formatRaceClock(state.raceLeftSec);
+    $('host-race-overlay').classList.remove('hidden');
+    pushRaceTicker(`🏁 Race started! ${state.quiz.questions.length} questions • ${mins} minutes!`);
+    renderRaceScoreboard();
+
+    // Send lite quiz packet ONCE so students can self-pace continuously!
+    const liteQs = state.quiz.questions.map(qq => ({
+      id: qq.id, type: qq.type, text: qq.text, options: qq.options, answer: qq.answer,
+      image: (qq._thumb && qq._thumb.length < 28000) ? qq._thumb : ((qq.image && !qq.image.startsWith('data:')) ? qq.image : ''),
+      time: qq.time
+    }));
+    broadcastLocal('RACE_START', { room: state.roomCode, totalSec: state.raceTotalSec, questions: liteQs });
+
+    if (state.raceTimerId) clearInterval(state.raceTimerId);
+    state.raceTimerId = setInterval(() => {
+      state.raceLeftSec--;
+      $('race-timer-display').textContent = formatRaceClock(state.raceLeftSec);
+      broadcastLocal('RACE_TICK', { room: state.roomCode, leftSec: state.raceLeftSec, leaderboard: getRankedPlayers().map(p => ({ id: p.id, name: p.name, score: p.score, streak: p.streak })) });
+      if (state.raceLeftSec <= 0) finishIndependentRaceHost();
+    }, 1000);
+  }
+
+  function finishIndependentRaceHost() {
+    if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
+    $('host-race-overlay').classList.add('hidden');
+    broadcastLocal('RACE_END', { room: state.roomCode, leaderboard: getRankedPlayers() });
+    endHostGame();
+  }
+
+  (function wireV11() {
+    precompressAllQuizThumbs();
+    // Home Solo & Team buttons
+    const btnSolo = $('go-home-solo');
+    if (btnSolo) btnSolo.onclick = () => {
+      sfx.click();
+      localBattle.count = 1;
+      localBattle.timePerQ = parseInt($('host-default-time')?.value, 10) || 20;
+      startLocalBattle(1, localBattle.timePerQ);
+    };
+    const btnTeam = $('go-home-team');
+    if (btnTeam) btnTeam.onclick = () => {
+      sfx.click();
+      $('modal-team-setup').classList.remove('hidden');
+    };
+    const btnCloseTeam = $('btn-close-team-setup');
+    if (btnCloseTeam) btnCloseTeam.onclick = () => $('modal-team-setup').classList.add('hidden');
+    document.querySelectorAll('#team-setup-count-row [data-tcnt]').forEach(b => {
+      b.onclick = () => {
+        sfx.click();
+        teamSetupCount = +b.dataset.tcnt;
+        document.querySelectorAll('#team-setup-count-row [data-tcnt]').forEach(x => {
+          x.classList.toggle('ring-4', x === b);
+          x.classList.toggle('ring-yellow-300', x === b);
+        });
+      };
+    });
+    document.querySelectorAll('#team-setup-time-row [data-tsec]').forEach(b => {
+      b.onclick = () => {
+        sfx.click();
+        teamSetupTime = +b.dataset.tsec;
+        document.querySelectorAll('#team-setup-time-row [data-tsec]').forEach(x => {
+          x.classList.remove('gem-leaf'); x.classList.add('gem-obsidian');
+        });
+        b.classList.remove('gem-obsidian'); b.classList.add('gem-leaf');
+      };
+    });
+    const btnGoTeam = $('btn-confirm-team-start');
+    if (btnGoTeam) btnGoTeam.onclick = () => {
+      sfx.click();
+      $('modal-team-setup').classList.add('hidden');
+      const shuf = $('team-setup-shuffle')?.checked;
+      if (shuf) shuffleArrayInPlace(state.quiz.questions);
+      startLocalBattle(teamSetupCount, teamSetupTime);
+    };
+
+    // Lobby Pace Toggle: Wait for Teacher vs Independent Race
+    const pT = $('btn-pace-teacher');
+    const pI = $('btn-pace-indep');
+    if (pT && pI) {
+      pT.onclick = () => {
+        sfx.click();
+        state.livePaceMode = 'teacher';
+        pT.className = 'px-2.5 py-1 rounded-lg font-bold text-[11px] bg-emerald-500 text-white border-0 cursor-pointer';
+        pI.className = 'px-2.5 py-1 rounded-lg font-bold text-[11px] text-emerald-200 bg-transparent border-0 cursor-pointer';
+        $('host-race-time-wrap').classList.add('hidden');
+        $('host-pace-badge').textContent = '👨‍🏫 Teacher Paced';
+      };
+      pI.onclick = () => {
+        sfx.click();
+        state.livePaceMode = 'independent';
+        pI.className = 'px-2.5 py-1 rounded-lg font-bold text-[11px] bg-amber-500 text-black border-0 cursor-pointer';
+        pT.className = 'px-2.5 py-1 rounded-lg font-bold text-[11px] text-emerald-200 bg-transparent border-0 cursor-pointer';
+        $('host-race-time-wrap').classList.remove('hidden');
+        $('host-pace-badge').textContent = '🏁 Independent Race';
+      };
+    }
+
+    // Intercept Host Start when Independent Race is selected
+    const origStartBtn = $('btn-host-start');
+    if (origStartBtn) {
+      const prevStartClick = origStartBtn.onclick;
+      origStartBtn.onclick = ev => {
+        precompressAllQuizThumbs();
+        if (state.livePaceMode === 'independent') {
+          sfx.click();
+          startIndependentRaceHost();
+        } else if (typeof prevStartClick === 'function') {
+          prevStartClick(ev);
+        }
+      };
+    }
+    const btnRaceEnd = $('btn-race-end');
+    if (btnRaceEnd) btnRaceEnd.onclick = () => finishIndependentRaceHost();
+    const btnRaceQr = $('btn-race-qr');
+    if (btnRaceQr) btnRaceQr.onclick = () => {
+      $('live-stu-qr-code').textContent = state.roomCode;
+      renderQR($('live-stu-qr-box'), `${getJoinBaseUrl()}#join=${state.roomCode}`);
+      $('modal-student-qr').classList.remove('hidden');
+    };
+  })();
+
+  wireV5Events();
     syncQuizMetaUI();
 
     // Load saved Supabase config if present
@@ -4690,6 +5026,62 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 <div id="modal-img-zoom" class="hidden fixed inset-0 z-[90] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out">
   <img id="modal-img-zoom-pic" class="max-w-[94vw] max-h-[90vh] rounded-3xl border-4 border-emerald-400/70 shadow-2xl object-contain bg-black/50" alt="Zoomed question visual" />
   <button id="btn-close-img-zoom" type="button" class="fixed top-4 right-4 gem-btn gem-fire px-4 py-2 text-sm font-bold cursor-pointer">✕ Close</button>
+</div>
+
+<!-- V11: Team Mode Quick-Setup Modal -->
+<div id="modal-team-setup" class="hidden fixed inset-0 z-[85] bg-black/80 flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-emerald-400/50 shadow-2xl pop-in">
+    <div class="flex items-center justify-between">
+      <h2 class="font-game font-bold text-2xl text-yellow-200">⚔️ Team Battle Setup</h2>
+      <button id="btn-close-team-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">How many teams?</div>
+      <div class="grid grid-cols-3 gap-2" id="team-setup-count-row">
+        <button type="button" data-tcnt="2" class="gem-btn gem-water py-3 text-base font-bold">2 Teams</button>
+        <button type="button" data-tcnt="3" class="gem-btn gem-bolt py-3 text-base font-bold">3 Teams</button>
+        <button type="button" data-tcnt="4" class="gem-btn gem-cosmic py-3 text-base font-bold">4 Teams</button>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Seconds per Question</div>
+      <div class="grid grid-cols-5 gap-1.5" id="team-setup-time-row">
+        <button type="button" data-tsec="10" class="gem-btn gem-obsidian py-2 text-xs font-bold">10s</button>
+        <button type="button" data-tsec="15" class="gem-btn gem-obsidian py-2 text-xs font-bold">15s</button>
+        <button type="button" data-tsec="20" class="gem-btn gem-leaf py-2 text-xs font-bold">20s</button>
+        <button type="button" data-tsec="30" class="gem-btn gem-obsidian py-2 text-xs font-bold">30s</button>
+        <button type="button" data-tsec="45" class="gem-btn gem-obsidian py-2 text-xs font-bold">45s</button>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm text-emerald-100 font-semibold cursor-pointer">
+      <input id="team-setup-shuffle" type="checkbox" class="accent-sky-400 w-4 h-4" />
+      <span>🔀 Shuffle Question Order</span>
+    </label>
+    <button id="btn-confirm-team-start" type="button" class="gem-btn gem-fire py-3.5 text-lg font-bold">
+      <span class="gem-sweep"></span>🚀 Start Team Battle!
+    </button>
+  </div>
+</div>
+
+<!-- V11: Independent Racing Scoreboard Panel (shown inside host-play when pace=independent) -->
+<div id="host-race-overlay" class="hidden fixed inset-0 z-[40] bg-gradient-to-b from-[#042419]/98 to-[#050d0e]/98 p-3 sm:p-5 flex flex-col gap-3">
+  <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race</span>
+      <span id="race-room-pill" class="text-xs font-bold text-emerald-200">Room: ------</span>
+      <button id="btn-race-qr" type="button" class="gem-btn gem-water px-2.5 py-1 text-xs font-bold">📱 QR Join</button>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="font-game font-bold text-2xl sm:text-3xl text-yellow-200 tabular-nums" id="race-timer-display">05:00</div>
+      <button id="btn-race-end" type="button" class="gem-btn gem-fire px-4 py-2 text-xs sm:text-sm font-bold">🏁 Finish Race</button>
+    </div>
+  </div>
+  <!-- Live Battle Ticker -->
+  <div id="race-battle-ticker" class="rounded-xl bg-black/50 border border-emerald-400/35 px-4 py-1.5 text-center text-xs sm:text-sm font-bold text-yellow-200 shrink-0 truncate">
+    ⚡ Challengers are racing! Hit streaks and finish early for podium bonuses!
+  </div>
+  <!-- Live Racing Grid (Avatars, Scores, Progress, Streaks, Power-Ups — NO Q&A!) -->
+  <div id="race-lb-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 content-start"></div>
 </div>
 </body>
 </html>
