@@ -2377,26 +2377,51 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const lq = state._raceLiteQs || [];
       broadcastLocal('RACE_START', { room: state.roomCode, totalSec: state.raceLeftSec, totalQ: lq.length, shuffle: !!state.raceShuffle, allowLate: true });
       lq.forEach((item, idx) => setTimeout(() => { if (state.raceActive) broadcastLocal('RACE_Q_ITEM', { room: state.roomCode, idx, totalQ: lq.length, q: item }); }, 150 + idx * 180));
-    } else if (msg.type === 'RACE_PROGRESS' && state.view === 'host' && msg.room === state.roomCode && state.livePaceMode === 'independent') {
+    } else if (msg.type === 'RACE_PROGRESS' && state.view === 'host' && msg.room === state.roomCode && (state.livePaceMode === 'independent' || state.raceActive)) {
       const rp = msg.payload;
-      const pl = state.players.find(x => x.id === rp.id);
+      let pl = state.players.find(x => x.id === rp.id);
+      if (!pl && rp.name) {
+        addOrUpdatePlayer({ id: rp.id, name: rp.name, avatar_id: rp.avatar_id || BEAST_AVATARS[0].id }, true);
+        pl = state.players.find(x => x.id === rp.id);
+      }
       if (pl) {
-        if (rp.isCorrect) {
+        if (typeof rp.score === 'number') {
+          pl.score = rp.score;
+          pl.streak = rp.streak || 0;
+          pl.correct = rp.correct || 0;
+          pl.wrong = rp.wrong || 0;
+        } else if (rp.isCorrect) {
           pl.correct = (pl.correct || 0) + 1;
           pl.streak = (pl.streak || 0) + 1;
           pl.score = (pl.score || 0) + (rp.pts || 100);
-          if (pl.streak >= 3) pushRaceTicker(`🔥 ${pl.name} is on a ${pl.streak}× Streak!`);
         } else {
           pl.wrong = (pl.wrong || 0) + 1;
           pl.streak = 0;
+        }
+        state._lastScoredId = pl.id;
+        if (rp.isCorrect) {
+          sfx.correct();
+          if (pl.streak >= 3) { sfx.powerup(); pushRaceTicker(`🔥 ${pl.name} hit a ${pl.streak}× Streak!`); }
+        } else {
+          sfx.wrong();
         }
         state.raceProgress[pl.id] = { qIdx: rp.qIdx, done: !!rp.done, finishRank: 0 };
         if (rp.done && !state.raceFinishers.includes(pl.id)) {
           state.raceFinishers.push(pl.id);
           const fPos = state.raceFinishers.length;
           const bonus = fPos === 1 ? 500 : fPos === 2 ? 300 : fPos === 3 ? 150 : 0;
+          sfx.fanfare();
+          launchConfetti(1600);
           if (bonus > 0) { pl.score += bonus; pushRaceTicker(`🏆 ${pl.name} finished #${fPos}! +${bonus} Speed Bonus!`); }
           else pushRaceTicker(`🏁 ${pl.name} finished the race!`);
+        }
+        // Leader takeover animation & SFX!
+        const newTop = getRankedPlayers()[0];
+        if (newTop && newTop.score > 0 && state._raceLeaderId !== newTop.id) {
+          state._raceLeaderId = newTop.id;
+          sfx.crit();
+          triggerCritFX();
+          pushRaceTicker(`👑 ${newTop.name} surged into #1 LEAD!`);
         }
         renderRaceScoreboard();
       }
@@ -3431,7 +3456,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       $('stu-hud-streak').textContent = state.stuStreak;
       const nextIdx = state.stuRaceIdx + 1;
       const done = nextIdx >= state.stuRaceQuestions.length;
-      broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, qIdx: nextIdx, done, isCorrect: ok, pts });
+      broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: nextIdx, done, isCorrect: ok, pts });
       toast(ok ? `✅ +${pts} pts!` : '❌ Next question!', ok ? 'emerald' : 'rose');
       if (done) {
         $('stu-answer-pad').classList.add('hidden');
@@ -4791,7 +4816,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const pct = Math.round(((prog.done ? totalQ : (prog.qIdx || 0)) / totalQ) * 100);
       const medal = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
       const aura = getStreakAuraClass(p.streak);
-      return `<div class="glass-panel rounded-2xl p-3 flex flex-col gap-2 border ${idx === 0 ? 'border-yellow-300/70 leader-glow' : 'border-emerald-400/30'}">
+      const justPop = state._lastScoredId === p.id ? 'reveal-pop ring-2 ring-emerald-300' : '';
+      return `<div class="glass-panel rounded-2xl p-3 flex flex-col gap-2 transition-all duration-300 border ${idx === 0 ? 'border-yellow-300/70 leader-glow' : 'border-emerald-400/30'} ${justPop}">
         <div class="flex items-center gap-2.5">
           <div class="text-lg font-game font-bold w-8 text-center text-yellow-200">${medal}</div>
           <div class="w-12 h-12 rounded-full shrink-0 ${aura}">${av.svg}</div>
@@ -4825,6 +4851,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('race-room-pill').textContent = `Room: ${state.roomCode}`;
     $('race-timer-display').textContent = formatRaceClock(state.raceLeftSec);
     $('host-race-overlay').classList.remove('hidden');
+    state._raceLeaderId = null;
+    state._lastScoredId = null;
+    sfx.startBGM('battle');
     pushRaceTicker(`🏁 Race started! ${state.quiz.questions.length} questions • ${mins} minutes!`);
     renderRaceScoreboard();
 
@@ -4862,6 +4891,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         room: state.roomCode, leftSec: state.raceLeftSec,
         leaderboard: getRankedPlayers().map(p => ({ id: p.id, name: p.name, score: p.score, streak: p.streak }))
       });
+      if (state.raceLeftSec === 30) { sfx.startBGM('urgent'); pushRaceTicker('⚡ Final 30 seconds! Push to the finish!'); }
       if (state.raceLeftSec <= 0) finishIndependentRaceHost();
     }, 1000);
   }
@@ -5236,7 +5266,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 </div>
 
 <!-- V11: Independent Racing Scoreboard Panel (shown inside host-play when pace=independent) -->
-<div id="host-race-overlay" class="hidden fixed inset-0 z-[40] bg-gradient-to-b from-[#042419]/98 to-[#050d0e]/98 p-3 sm:p-5 flex flex-col gap-3">
+<div id="host-race-overlay" style="background:radial-gradient(ellipse at top,#063526 0%,#031510 58%,#020807 100%);" class="hidden fixed inset-0 z-[60] p-3 sm:p-5 flex flex-col gap-3">
   <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
     <div class="flex items-center gap-2.5">
       <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race</span>
@@ -5320,7 +5350,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 </div>
 
 <!-- V13: Dedicated Independent Race Lobby (NO leaderboard overlapping QR!) -->
-<div id="host-race-lobby" class="hidden fixed inset-0 z-[45] bg-gradient-to-b from-[#042419] to-[#050d0e] p-3 sm:p-5 flex flex-col gap-3">
+<div id="host-race-lobby" style="background:radial-gradient(ellipse at top,#063526 0%,#031510 58%,#020807 100%);" class="hidden fixed inset-0 z-[65] p-3 sm:p-5 flex flex-col gap-3">
   <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
     <div class="flex items-center gap-2.5">
       <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race Lobby</span>
