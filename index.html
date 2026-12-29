@@ -568,7 +568,7 @@
   }
   /* Allow internal scroll only inside Quiz Studio editor & Final Score Table when needed */
   #view-studio { overflow-y: auto; padding-right: 4px; }
-  #host-end { overflow-y: auto; padding-right: 4px; }
+  #host-end { overflow: hidden; padding-right: 0; }
   #host-lobby-players-wrap { overflow-y: auto; min-height: 0; }
   #host-live-lb { overflow-y: auto; min-height: 0; }
 
@@ -1148,12 +1148,12 @@
       </div>
     </div>
 
-    <!-- HOST SUB-VIEW: FINAL PODIUM & SCOREBOARD -->
-    <div id="host-end" class="hidden flex-1 flex flex-col gap-4">
-      <div class="glass-panel rounded-3xl p-5 sm:p-6 text-center">
+    <!-- HOST SUB-VIEW: FINAL PODIUM (ZERO SCROLL + SCOREBOARD POP-UP) -->
+    <div id="host-end" class="hidden flex-1 min-h-0 flex flex-col justify-center overflow-hidden">
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 text-center max-w-4xl w-full mx-auto flex flex-col justify-center gap-2">
         <div class="text-xs uppercase tracking-widest text-yellow-300 font-bold">Battle Complete • Created by Teacher Mikee</div>
-        <h2 class="font-game font-bold text-3xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-yellow-400 mt-1">Champion Podium</h2>
-        <div class="relative mt-6 max-w-2xl mx-auto">
+        <h2 class="font-game font-bold text-[clamp(1.85rem,4.5vw,3.2rem)] text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-yellow-400 leading-tight">Champion Podium</h2>
+        <div class="relative mt-3 max-w-2xl w-full mx-auto">
           <div class="sunburst-rays"></div><svg class="fw-burst" style="left:-24px;top:6px;" viewBox="0 0 100 100">
   <g stroke="#fde047" stroke-width="3" stroke-linecap="round">
     <line x1="50" y1="50" x2="50" y2="8"/><line x1="50" y1="50" x2="50" y2="92"/>
@@ -1173,30 +1173,12 @@
 </svg>
           <div id="podium-stage" class="relative z-10 grid grid-cols-3 gap-2 sm:gap-5 items-end"></div>
         </div>
-        <div class="mt-6 flex flex-wrap justify-center gap-3">
-          <button id="btn-export-scores" class="gem-btn gem-bolt px-5 py-2.5 text-sm sm:text-base">📥 Export Scores (CSV / Excel)</button>
+        <div class="mt-5 flex flex-wrap justify-center gap-2.5">
+          <button id="btn-open-scoreboard-modal" class="gem-btn gem-cosmic px-5 py-2.5 text-sm sm:text-base">📋 Full Scoreboard</button>
+          <button id="btn-export-scores" class="gem-btn gem-bolt px-5 py-2.5 text-sm sm:text-base">📥 Export Scores</button>
           <button id="btn-play-again" class="gem-btn gem-leaf px-5 py-2.5 text-sm sm:text-base">↻ Play Again</button>
           <button id="btn-end-to-lobby" class="gem-btn gem-water px-5 py-2.5 text-sm sm:text-base">Back to Lobby</button>
         </div>
-      </div>
-
-      <!-- Full Score Table -->
-      <div class="glass-panel rounded-3xl p-4 sm:p-5 overflow-x-auto">
-        <h3 class="font-game font-bold text-lg text-emerald-100 mb-3">📋 Full Class Score Record</h3>
-        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[520px]">
-          <thead>
-            <tr class="border-b border-emerald-400/30 text-emerald-300 uppercase text-[11px] tracking-wider">
-              <th class="py-2 px-3">Rank</th>
-              <th class="py-2 px-3">Challenger</th>
-              <th class="py-2 px-3">Beast</th>
-              <th class="py-2 px-3 text-center">Correct</th>
-              <th class="py-2 px-3 text-center">Wrong</th>
-              <th class="py-2 px-3 text-center">Accuracy</th>
-              <th class="py-2 px-3 text-right">Total Score</th>
-            </tr>
-          </thead>
-          <tbody id="host-final-table"></tbody>
-        </table>
       </div>
     </div>
   </section>
@@ -3246,6 +3228,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('btn-host-learning').onclick = revealLearningTime;
     $('btn-host-next').onclick = () => startQuestion(state.qIndex + 1);
     $('btn-host-end').onclick = () => showConfirm('End Game Now?', 'Show the Champion Podium and record final scores?', endGame);
+    $('btn-open-scoreboard-modal').onclick = () => { sfx.click(); $('modal-scoreboard').classList.remove('hidden'); };
+    $('btn-close-scoreboard-modal').onclick = () => { sfx.click(); $('modal-scoreboard').classList.add('hidden'); };
+    $('btn-modal-export-scores').onclick = exportScoresCSV;
     $('btn-export-scores').onclick = exportScoresCSV;
     $('btn-play-again').onclick = startBattle;
     $('btn-end-to-lobby').onclick = () => { state.phase = 'lobby'; syncHostLobbyUI(); sfx.startBGM('lobby'); broadcastHostSnapshot(); };
@@ -3845,6 +3830,41 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         <input id="opt-local-fog" type="checkbox" checked class="accent-purple-400 w-4 h-4" />
         <span>🌀 Cosmic Fog power-up</span>
       </label>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Full Class Scoreboard Pop-Up Window -->
+<div id="modal-scoreboard" class="hidden fixed inset-0 z-[94] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+  <div class="glass-panel rounded-3xl p-4 sm:p-6 w-full max-w-4xl max-h-[88dvh] flex flex-col pop-in relative">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">📋</span>
+        <div>
+          <h3 class="font-game font-bold text-xl sm:text-2xl text-yellow-200 leading-tight">Full Class Score Record</h3>
+          <div class="text-[11px] text-emerald-300/80">Sorted by highest score • Created by Teacher Mikee</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-modal-export-scores" class="gem-btn gem-bolt px-3.5 py-2 text-xs sm:text-sm">📥 Export CSV</button>
+        <button id="btn-close-scoreboard-modal" class="gem-btn gem-fire px-3.5 py-2 text-xs sm:text-sm">✕ Close</button>
+      </div>
+    </div>
+    <div class="flex-1 min-h-0 overflow-auto mt-3 pr-1">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[520px]">
+        <thead class="sticky top-0 bg-emerald-950/95 z-10">
+          <tr class="border-b border-emerald-400/40 text-emerald-300 uppercase text-[11px] tracking-wider">
+            <th class="py-2.5 px-3">Rank</th>
+            <th class="py-2.5 px-3">Challenger</th>
+            <th class="py-2.5 px-3">Beast</th>
+            <th class="py-2.5 px-3 text-center">Correct</th>
+            <th class="py-2.5 px-3 text-center">Wrong</th>
+            <th class="py-2.5 px-3 text-center">Accuracy</th>
+            <th class="py-2.5 px-3 text-right">Total Score</th>
+          </tr>
+        </thead>
+        <tbody id="host-final-table"></tbody>
+      </table>
     </div>
   </div>
 </div>
