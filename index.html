@@ -970,6 +970,25 @@
     transition: opacity 0.15s, transform 0.15s;
   }
   .player-kick-btn:hover { opacity: 1; transform: scale(1.15); }
+
+  /* V8: Guarantee hidden always wins over ID display:grid / display:flex rules */
+  #stu-answer-pad.hidden,
+  #stu-q-wrap.hidden,
+  #stu-powerup-bar.hidden,
+  #stu-status-banner.hidden,
+  #host-q-img-wrap.hidden,
+  #modal-img-zoom.hidden {
+    display: none !important;
+  }
+  .tap-guard {
+    pointer-events: none !important;
+    opacity: 0.94;
+  }
+  /* V8: Lighter GPU-friendly blurs so tablets/phones/laptops never lag mid-quiz */
+  .orb-particle { filter: none !important; will-change: transform; }
+  .glass-panel { backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+  #host-q-img { cursor: zoom-in; transition: transform 0.16s ease; }
+  #host-q-img:hover { transform: scale(1.03); }
 </style>
 
 
@@ -1045,6 +1064,10 @@
   <label class="text-xs text-emerald-100 flex flex-col gap-1">
     <span class="flex justify-between font-bold"><span>Sound Effects (SFX)</span><span id="sfx-vol-val">90%</span></span>
     <input id="slider-sfx-vol" type="range" min="0" max="100" value="90" class="accent-yellow-400 cursor-pointer" />
+  </label>
+  <label class="text-xs text-emerald-100 flex items-center justify-between gap-2 pt-1 border-t border-emerald-400/20 cursor-pointer">
+    <span class="font-bold">Mute last 3s urgent tick</span>
+    <input id="chk-mute-urgent-tick" type="checkbox" class="accent-amber-400 w-4 h-4 cursor-pointer" />
   </label>
   <button id="btn-audio-mute-all" class="gem-btn gem-obsidian py-2 text-xs">Mute / Unmute All</button>
 </div>
@@ -1251,11 +1274,11 @@
         <div class="lg:col-span-8 glass-panel rounded-3xl p-3 sm:p-4 flex flex-col gap-2.5 min-h-0 overflow-hidden">
           <div class="shrink-0 flex flex-col gap-1">
             <div id="host-q-type-label" class="text-[11px] uppercase tracking-widest text-emerald-300 font-bold text-center">Multiple Choice</div>
-            <div class="flex flex-row items-center justify-center gap-3 sm:gap-5 px-1">
+            <div class="w-full flex flex-row items-center justify-between gap-4 sm:gap-6 px-2 sm:px-4 py-1 flex-1 min-h-0">
               <div id="host-q-img-wrap" class="hidden shrink-0 flex items-center justify-center">
-                <img id="host-q-img" class="h-[clamp(64px,16vh,132px)] w-auto max-w-[38vw] rounded-2xl border-2 border-emerald-400/50 shadow-lg object-contain bg-black/30" alt="Question visual" />
+                <img id="host-q-img" title="Click to zoom picture" class="h-[clamp(96px,23vh,225px)] w-auto max-w-[40vw] rounded-2xl border-2 border-emerald-400/60 shadow-xl object-contain bg-black/35" alt="Question visual" />
               </div>
-              <h2 id="host-q-text" class="font-quiz text-[clamp(1.1rem,2.6vw,2.15rem)] text-white leading-tight text-center">Loading Question...</h2>
+              <h2 id="host-q-text" class="flex-1 min-w-0 font-quiz text-[clamp(1.3rem,3.1vw,2.75rem)] text-white leading-snug text-center">Loading Question...</h2>
             </div>
           </div>
 
@@ -2238,9 +2261,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     if (bc) {
       try { bc.postMessage(msg); } catch (e) {}
     }
-    try {
-      localStorage.setItem('eba_bus_msg', JSON.stringify(msg));
-    } catch (e) {}
+    if (!(state.mode === 'supabase' && type === 'SNAPSHOT')) {
+      try {
+        localStorage.setItem('eba_bus_msg', JSON.stringify(msg));
+      } catch (e) {}
+    }
     // Queue message until Supabase channel is SUBSCRIBED so JOIN/ANSWER never drop!
     if (state.mode === 'supabase' && state.sbClient) {
       const ch = ensureSupabaseChannel(room);
@@ -2283,10 +2308,13 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     }
   });
 
-  function buildHostSnapshot() {
+  let lastRoomQuizPushKey = '';
+  let lastRoomDbSyncAt = 0;
+
+  function buildHostSnapshot(tickOnly = false) {
     const q = state.quiz.questions[state.qIndex] || null;
     const isLightning = state.lightningEnabled && state.quiz.questions.length >= 2 && state.qIndex >= state.quiz.questions.length - 2;
-    return {
+    const snap = {
       room: state.roomCode,
       phase: state.phase,
       qIndex: state.qIndex,
@@ -2294,21 +2322,31 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       paused: state.paused,
       timerLeft: state.timerLeft,
       lightning: isLightning,
-      question: q ? { id: q.id, type: q.type, text: q.text, options: q.options, answer: state.phase === 'learning' ? q.answer : null, image: q.image, time: q.time } : null,
+      tickOnly: !!tickOnly,
       playerCount: state.players.length,
       answeredCount: state.answers.filter(a => a.q_index === state.qIndex).length,
       lastResults: state.phase === 'learning' ? state.answers.filter(a => a.q_index === state.qIndex) : [],
       leaderboard: getRankedPlayers().map(p => ({ id: p.id, name: p.name, avatar_id: p.avatar_id, score: p.score, correct: p.correct, wrong: p.wrong, streak: p.streak }))
     };
+    if (!tickOnly && q) {
+      snap.question = { id: q.id, type: q.type, text: q.text, options: q.options, answer: state.phase === 'learning' ? q.answer : null, image: q.image, time: q.time };
+    }
+    return snap;
   }
 
-  async function broadcastHostSnapshot() {
-    const snap = buildHostSnapshot();
+  async function broadcastHostSnapshot(opts = {}) {
+    const tickOnly = !!opts.tickOnly;
+    const forceDb = !!opts.forceDb;
+    const snap = buildHostSnapshot(tickOnly);
     broadcastLocal('SNAPSHOT', snap);
     if (state.view === 'remote' && state.remRoom === state.roomCode) applySnapshotToRemote(snap);
-    if (state.mode === 'supabase' && state.sbClient) {
+    // V8: Throttle DB writes & only upload heavy quiz_json ONCE per game/quiz edit (never every 1s tick!)
+    if (state.mode === 'supabase' && state.sbClient && !tickOnly) {
+      const now = Date.now();
+      if (!forceDb && now - lastRoomDbSyncAt < 2500) return;
+      lastRoomDbSyncAt = now;
       try {
-        await state.sbClient.from('arena_rooms').upsert({
+        const payload = {
           code: state.roomCode,
           pin: state.remotePin,
           phase: state.phase,
@@ -2316,9 +2354,14 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           paused: state.paused,
           timer_left: state.timerLeft,
           lightning: state.lightningEnabled,
-          quiz_json: state.quiz,
           updated_at: new Date().toISOString()
-        });
+        };
+        const qKey = `${state.roomCode}:${state.quiz.title}:${state.quiz.questions.length}`;
+        if (forceDb || lastRoomQuizPushKey !== qKey) {
+          payload.quiz_json = state.quiz;
+          lastRoomQuizPushKey = qKey;
+        }
+        await state.sbClient.from('arena_rooms').upsert(payload);
       } catch (e) {}
     }
   }
@@ -2708,7 +2751,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       state.timerLeft--;
       updateHostTimerUI();
       if (state.timerLeft <= 5 && state.timerLeft > 0) {
-        sfx.countdownTick(true);
+        const muteUrgent = !!(state.muteUrgentTick && state.timerLeft <= 3);
+        if (!muteUrgent) sfx.countdownTick(true);
         if (sfx.bgmMode !== 'urgent') sfx.startBGM('urgent');
       }
       const totalA = state.answers.filter(a => a.q_index === state.qIndex).length;
@@ -2716,7 +2760,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         clearInterval(state.hostTimerInterval);
         revealLearningTime();
       } else {
-        broadcastHostSnapshot();
+        broadcastHostSnapshot({ tickOnly: true });
       }
     }, 1000);
   }
@@ -2941,6 +2985,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     showHostSubView('end');
     sfx.stopBGM();
     sfx.fanfare();
+    broadcastHostSnapshot({ forceDb: true });
     launchConfetti(3200);
     renderPodiumAndTable();
     broadcastHostSnapshot();
@@ -3102,58 +3147,83 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('stu-timer-text').textContent = Math.max(0, snap.timerLeft + state.stuBonusSec);
     $('stu-q-label').textContent = `Question ${snap.qIndex + 1} / ${snap.totalQ}` + (snap.lightning ? ' ⚡ 2×!' : '');
 
+    // V8: If tickOnly packet arrives and we don't have the question yet, request full snapshot once
+    if (snap.tickOnly && !snap.question && state.stuCurrentQIndex !== snap.qIndex) {
+      broadcastLocal('REQUEST_SNAPSHOT', { room: state.stuRoom, id: state.stuId });
+    }
     if (snap.question) {
       $('stu-q-text').textContent = snap.question.text;
       if (snap.question.image) {
         $('stu-q-img').src = snap.question.image;
         $('stu-q-img-wrap').classList.remove('hidden');
       } else $('stu-q-img-wrap').classList.add('hidden');
+    }
 
-      if (snap.phase === 'question') {
-        state.stuCurrentQIndex = snap.qIndex;
-        if (state.stuAnsweredQ !== snap.qIndex) {
-          $('stu-q-wrap').classList.remove('hidden');
-          $('stu-powerup-bar').classList.remove('hidden');
-          $('stu-status-banner').classList.add('hidden');
-          $('stu-answer-pad').classList.remove('hidden');
-          renderStudentAnswerPad(snap.question, snap.qIndex);
+    if (snap.phase === 'question' && snap.question) {
+      const isNewQ = state.stuCurrentQIndex !== snap.qIndex;
+      state.stuCurrentQIndex = snap.qIndex;
+      if (state.stuAnsweredQ !== snap.qIndex) {
+        $('stu-q-wrap').classList.remove('hidden');
+        $('stu-powerup-bar').classList.remove('hidden');
+        $('stu-status-banner').classList.add('hidden');
+        const pad = $('stu-answer-pad');
+        pad.classList.remove('hidden');
+        renderStudentAnswerPad(snap.question, snap.qIndex);
+        if (isNewQ) {
+          pad.classList.add('tap-guard');
+          setTimeout(() => pad.classList.remove('tap-guard'), 450);
         }
-      } else if (snap.phase === 'learning') {
-        $('stu-answer-pad').dataset.qid = '';
-        $('stu-answer-pad').classList.add('hidden');
-        $('stu-q-wrap').classList.add('hidden');
-        $('stu-powerup-bar').classList.add('hidden');
-        const banner = $('stu-status-banner');
-        banner.classList.remove('hidden', 'reveal-correct-card', 'reveal-wrong-card', 'reveal-pop');
-        void banner.offsetWidth;
-        const myAns = (snap.lastResults || []).find(r => r.player_id === state.stuId);
-        const rank = snap.leaderboard.findIndex(p => p.id === state.stuId) + 1;
-        if (myAns && myAns.is_correct) {
-          banner.classList.add('reveal-correct-card', 'reveal-pop');
-          $('stu-status-icon').textContent = myAns.is_crit ? '⚡' : '🎉';
-          $('stu-status-title').innerHTML = `${myAns.is_crit ? 'CRITICAL HIT! ' : 'CORRECT! '}<span class="text-yellow-300">+${myAns.points_earned.toLocaleString()} pts</span>`;
-          $('stu-status-sub').innerHTML = `Rank <strong>#${rank || '—'}</strong> • 🔥 Streak <strong>${state.stuStreak}</strong> • Watch the Smartboard for Learning Time!`;
-          if (state.stuRevealedQ !== snap.qIndex) {
-            state.stuRevealedQ = snap.qIndex;
-            sfx.crit();
-            triggerCritFX();
-            launchConfetti(1400);
-          }
-        } else if (myAns && !myAns.is_correct) {
-          banner.classList.add('reveal-wrong-card', 'reveal-pop');
-          $('stu-status-icon').textContent = '🛡️';
-          $('stu-status-title').textContent = 'Not quite! +0 pts';
-          $('stu-status-sub').innerHTML = `Rank <strong>#${rank || '—'}</strong> • Check the Smartboard to learn the answer!`;
-          if (state.stuRevealedQ !== snap.qIndex) {
-            state.stuRevealedQ = snap.qIndex;
-            sfx.wrong();
-          }
+      }
+    } else if (snap.phase === 'learning') {
+      // V8: Completely hide Q, options & power-ups — show only big avatar, result badge, score & rank delta
+      $('stu-answer-pad').dataset.qid = '';
+      $('stu-answer-pad').classList.add('hidden');
+      $('stu-q-wrap').classList.add('hidden');
+      $('stu-powerup-bar').classList.add('hidden');
+      const banner = $('stu-status-banner');
+      banner.classList.remove('hidden', 'reveal-correct-card', 'reveal-wrong-card', 'reveal-pop');
+      void banner.offsetWidth;
+      const myAns = (snap.lastResults || []).find(r => r.player_id === state.stuId);
+      const rank = snap.leaderboard.findIndex(p => p.id === state.stuId) + 1;
+      let deltaHtml = '';
+      if (state.stuRevealedQ !== snap.qIndex) {
+        const prevR = state.stuPrevRank || 0;
+        if (prevR > 0 && rank > 0) {
+          const diff = prevR - rank;
+          state.stuLastDelta = diff;
         } else {
-          banner.classList.add('reveal-pop');
-          $('stu-status-icon').textContent = '⏰';
-          $('stu-status-title').textContent = "Time's Up!";
-          $('stu-status-sub').textContent = 'Look up at the Smartboard to see the class results.';
+          state.stuLastDelta = 0;
         }
+        state.stuPrevRank = rank;
+      }
+      if (state.stuLastDelta > 0) deltaHtml = ` <span class="text-emerald-300 font-black">▲ +${state.stuLastDelta}</span>`;
+      else if (state.stuLastDelta < 0) deltaHtml = ` <span class="text-rose-300 font-black">▼ ${state.stuLastDelta}</span>`;
+      const avBig = getAvatar(state.stuAvatar).svg;
+      const auraBig = getStreakAuraClass(state.stuStreak);
+      const crownHtml = (rank === 1 && state.stuScore > 0) ? '<div class="text-3xl mb-1 leader-crown-bob">👑</div>' : '';
+      const scoreBadge = `<div class="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/45 border border-emerald-300/40 text-sm sm:text-base font-bold text-yellow-200">Total: ${state.stuScore.toLocaleString()} pts</div>`;
+      $('stu-status-icon').innerHTML = `${crownHtml}<div class="w-28 h-28 sm:w-40 sm:h-40 mx-auto mb-2 float-slow rounded-full ${auraBig}">${avBig}</div>`;
+      if (myAns && myAns.is_correct) {
+        banner.classList.add('reveal-correct-card', 'reveal-pop');
+        $('stu-status-title').innerHTML = `${myAns.is_crit ? '⚡ CRITICAL HIT! ' : '🎉 CORRECT! '}<span class="text-yellow-300">+${myAns.points_earned.toLocaleString()} pts</span>`;
+        $('stu-status-sub').innerHTML = `Rank <strong>#${rank || '—'}</strong>${deltaHtml} • 🔥 Streak <strong>${state.stuStreak}</strong>${scoreBadge}`;
+        if (state.stuRevealedQ !== snap.qIndex) {
+          state.stuRevealedQ = snap.qIndex;
+          sfx.crit();
+          triggerCritFX();
+          launchConfetti(1200);
+        }
+      } else if (myAns && !myAns.is_correct) {
+        banner.classList.add('reveal-wrong-card', 'reveal-pop');
+        $('stu-status-title').textContent = '🛡️ Not quite! +0 pts';
+        $('stu-status-sub').innerHTML = `Rank <strong>#${rank || '—'}</strong>${deltaHtml} • Check the Smartboard to learn!${scoreBadge}`;
+        if (state.stuRevealedQ !== snap.qIndex) {
+          state.stuRevealedQ = snap.qIndex;
+          sfx.wrong();
+        }
+      } else {
+        $('stu-status-title').textContent = "⏰ Time's Up!";
+        $('stu-status-sub').innerHTML = `Rank <strong>#${rank || '—'}</strong>${deltaHtml} • Watch the Smartboard!${scoreBadge}`;
       }
     }
     updatePowerupCountsUI();
@@ -4398,6 +4468,36 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     initParticles();
     initEvents();
     wireLocalModeEvents();
+
+  (function wireV8Extras() {
+    // Load mute urgent tick preference
+    try {
+      state.muteUrgentTick = localStorage.getItem('eba_mute_urgent_tick') === '1';
+    } catch (e) { state.muteUrgentTick = false; }
+    const chkUrg = $('chk-mute-urgent-tick');
+    if (chkUrg) {
+      chkUrg.checked = !!state.muteUrgentTick;
+      chkUrg.addEventListener('change', () => {
+        state.muteUrgentTick = chkUrg.checked;
+        try { localStorage.setItem('eba_mute_urgent_tick', state.muteUrgentTick ? '1' : '0'); } catch (e) {}
+      });
+    }
+    // Click-to-zoom picture in Host Play
+    const hImg = $('host-q-img');
+    const zModal = $('modal-img-zoom');
+    const zPic = $('modal-img-zoom-pic');
+    const zClose = $('btn-close-img-zoom');
+    if (hImg && zModal && zPic) {
+      hImg.addEventListener('click', () => {
+        if (!hImg.src) return;
+        zPic.src = hImg.src;
+        zModal.classList.remove('hidden');
+      });
+      zModal.addEventListener('click', () => zModal.classList.add('hidden'));
+      if (zClose) zClose.addEventListener('click', ev => { ev.stopPropagation(); zModal.classList.add('hidden'); });
+    }
+  })();
+
     wireV5Events();
     syncQuizMetaUI();
 
@@ -4529,6 +4629,12 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     <div class="text-sm text-emerald-100">Game Code: <strong id="live-stu-qr-code" class="font-mono text-2xl text-yellow-300 tracking-widest"></strong></div>
     <p class="text-[11px] text-emerald-300/75 mt-2">Students can jump straight in without pausing the game!</p>
   </div>
+</div>
+
+<!-- V8: Click-to-Zoom Question Picture Modal -->
+<div id="modal-img-zoom" class="hidden fixed inset-0 z-[90] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out">
+  <img id="modal-img-zoom-pic" class="max-w-[94vw] max-h-[90vh] rounded-3xl border-4 border-emerald-400/70 shadow-2xl object-contain bg-black/50" alt="Zoomed question visual" />
+  <button id="btn-close-img-zoom" type="button" class="fixed top-4 right-4 gem-btn gem-fire px-4 py-2 text-sm font-bold cursor-pointer">✕ Close</button>
 </div>
 </body>
 </html>
