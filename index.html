@@ -2270,7 +2270,15 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     if (state.mode === 'supabase' && state.sbClient) {
       const ch = ensureSupabaseChannel(room);
       if (ch && sbSubscribed) {
-        try { ch.send({ type: 'broadcast', event: 'arena_msg', payload: msg }); } catch (e) {}
+        try {
+          const jsonLen = JSON.stringify(msg).length;
+          if (jsonLen < 180000) {
+            ch.send({ type: 'broadcast', event: 'arena_msg', payload: msg });
+          } else if (msg.payload && msg.payload.question) {
+            const safeMsg = { ...msg, payload: { ...msg.payload, question: { ...msg.payload.question, image: '' } } };
+            ch.send({ type: 'broadcast', event: 'arena_msg', payload: safeMsg });
+          }
+        } catch (e) {}
       } else {
         sbPendingQueue.push(msg);
         if (sbPendingQueue.length > 25) sbPendingQueue.shift();
@@ -2281,7 +2289,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   function handleIncomingSync(msg) {
     if (!msg || !msg.type) return;
     if (msg.type === 'REQUEST_SNAPSHOT' && state.view === 'host' && msg.room === state.roomCode) {
-      broadcastHostSnapshot();
+      const nowReq = Date.now();
+      if (!window._lastHostSnapReply || nowReq - window._lastHostSnapReply > 1400) {
+        window._lastHostSnapReply = nowReq;
+        broadcastHostSnapshot();
+      }
     } else if ((msg.type === 'JOIN' || msg.type === 'REJOIN') && state.view === 'host' && msg.room === state.roomCode) {
       addOrUpdatePlayer(msg.payload, msg.type === 'REJOIN');
       sfx.join();
@@ -2329,7 +2341,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       leaderboard: getRankedPlayers().map(p => ({ id: p.id, name: p.name, avatar_id: p.avatar_id, score: p.score, correct: p.correct, wrong: p.wrong, streak: p.streak }))
     };
     if (!tickOnly && q) {
-      snap.question = { id: q.id, type: q.type, text: q.text, options: q.options, answer: state.phase === 'learning' ? q.answer : null, image: q.image, time: q.time };
+      // V9: Never send massive base64 image blobs over Supabase Broadcast (exceeds websocket limit & freezes Q5+!)
+      // External https:// URLs or tiny (<18KB) thumbnails stay visible on student devices; Smartboard always shows full HD image.
+      const safeLiveImg = (typeof q.image === 'string' && q.image.length > 0 && (!q.image.startsWith('data:') || q.image.length < 18000)) ? q.image : '';
+      snap.question = { id: q.id, type: q.type, text: q.text, options: q.options, answer: state.phase === 'learning' ? q.answer : null, image: safeLiveImg, time: q.time };
     }
     return snap;
   }
@@ -2357,8 +2372,16 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           updated_at: new Date().toISOString()
         };
         const qKey = `${state.roomCode}:${state.quiz.title}:${state.quiz.questions.length}`;
-        if (forceDb || lastRoomQuizPushKey !== qKey) {
-          payload.quiz_json = state.quiz;
+        if (forceDb && lastRoomQuizPushKey !== qKey) {
+          // Strip huge base64 data URIs from DB backup copy so Supabase upsert stays tiny & instant
+          const liteQuiz = {
+            ...state.quiz,
+            questions: state.quiz.questions.map(qq => ({
+              ...qq,
+              image: (typeof qq.image === 'string' && (!qq.image.startsWith('data:') || qq.image.length < 18000)) ? qq.image : ''
+            }))
+          };
+          payload.quiz_json = liteQuiz;
           lastRoomQuizPushKey = qKey;
         }
         await state.sbClient.from('arena_rooms').upsert(payload);
@@ -2463,11 +2486,13 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     setTimeout(() => rip.remove(), 540);
   });
 
+  let _confettiRafId = null;
   function launchConfetti(durationMs = 2600) {
+    if (_confettiRafId) { cancelAnimationFrame(_confettiRafId); _confettiRafId = null; }
     const canvas = $('confetti-canvas');
     const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    if (canvas.width !== window.innerWidth) canvas.width = window.innerWidth;
+    if (canvas.height !== window.innerHeight) canvas.height = window.innerHeight;
     const palette = ['#fde047', '#4ade80', '#38bdf8', '#fb923c', '#e879f9', '#ffffff'];
     const pieces = Array.from({ length: 120 }, () => ({
       x: Math.random() * canvas.width,
@@ -2492,8 +2517,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
         ctx.restore();
       });
-      if (Date.now() < end) requestAnimationFrame(frame);
-      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (Date.now() < end) _confettiRafId = requestAnimationFrame(frame);
+      else { _confettiRafId = null; ctx.clearRect(0, 0, canvas.width, canvas.height); }
     }
     frame();
   }
@@ -3149,7 +3174,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
     // V8: If tickOnly packet arrives and we don't have the question yet, request full snapshot once
     if (snap.tickOnly && !snap.question && state.stuCurrentQIndex !== snap.qIndex) {
-      broadcastLocal('REQUEST_SNAPSHOT', { room: state.stuRoom, id: state.stuId });
+      const nowStuReq = Date.now();
+      if (!window._lastStuReqSnap || nowStuReq - window._lastStuReqSnap > 3000) {
+        window._lastStuReqSnap = nowStuReq;
+        broadcastLocal('REQUEST_SNAPSHOT', { room: state.stuRoom, id: state.stuId });
+      }
     }
     if (snap.question) {
       $('stu-q-text').textContent = snap.question.text;
@@ -4369,7 +4398,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       }
     };
     setTimeout(ping, 350);
-    stuWaitPollId = setInterval(ping, 1500);
+    stuWaitPollId = setInterval(ping, 3000);
   }
   function stopStudentWaitSync() {
     if (stuWaitPollId) { clearInterval(stuWaitPollId); stuWaitPollId = null; }
