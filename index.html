@@ -832,7 +832,82 @@
     55%  { transform: scale(1.25); opacity: 0.7; }
     85%, 100% { transform: scale(1.45); opacity: 0; }
   }
+
+  /* ===== BULLETPROOF STUDENT FULL-SCREEN AUTO-FIT (IPAD + PORTRAIT & LANDSCAPE PHONES) ===== */
+  #student-play-card {
+    height: 100%;
+    max-height: 100%;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  #stu-answer-pad {
+    flex: 1 1 0% !important;
+    min-height: 120px !important;
+    height: auto !important;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: 1fr !important;
+    gap: clamp(6px, 1.3vh, 12px) !important;
+  }
+  #stu-answer-pad > .gem-btn {
+    min-height: 0 !important;
+    height: 100% !important;
+    padding: clamp(6px, 1.5vh, 20px) clamp(8px, 1.8vw, 24px) !important;
+    font-size: clamp(0.95rem, 2.8vh, 1.75rem) !important;
+    overflow: hidden;
+  }
+  #stu-q-img {
+    max-height: clamp(44px, 16vh, 160px) !important;
+  }
+  /* Extra-compact mode for LANDSCAPE SMARTPHONES (height <= 480px) so ALL 4 options ALWAYS fit! */
+  @media (max-height: 480px) {
+    header {
+      padding-top: 2px !important;
+      padding-bottom: 2px !important;
+    }
+    #header-crest { width: 24px !important; height: 24px !important; }
+    header .text-base, header .text-lg { font-size: 0.85rem !important; }
+    header .text-\[11px\], header .text-xs { font-size: 0.65rem !important; }
+    #btn-fullscreen-toggle, #btn-audio-toggle, #btn-nav-home {
+      padding: 3px 8px !important;
+      font-size: 0.7rem !important;
+    }
+    #arena-frame {
+      padding-top: 2px !important;
+      padding-bottom: 4px !important;
+    }
+    #student-play-card { gap: 4px !important; }
+    #stu-hud-bar { padding: 4px 10px !important; border-radius: 0.85rem !important; }
+    #stu-hud-avatar { width: 28px !important; height: 28px !important; }
+    #stu-hud-score { font-size: 0.95rem !important; }
+    #stu-powerup-bar { gap: 4px !important; }
+    #stu-powerup-bar button {
+      padding: 3px 4px !important;
+      flex-direction: row !important;
+      gap: 4px !important;
+      font-size: 0.68rem !important;
+      border-radius: 0.65rem !important;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.4) !important;
+    }
+    #stu-q-wrap { padding: 5px 10px !important; border-radius: 0.85rem !important; }
+    #stu-q-label { margin-bottom: 0 !important; font-size: 0.62rem !important; }
+    #stu-q-text { font-size: 0.92rem !important; line-height: 1.15 !important; }
+    #stu-q-img { max-height: 44px !important; }
+    #stu-answer-pad {
+      min-height: 110px !important;
+      gap: 6px !important;
+    }
+    #stu-answer-pad > .gem-btn {
+      padding: 4px 10px !important;
+      font-size: clamp(0.85rem, 3.8vh, 1.15rem) !important;
+      border-radius: 0.8rem !important;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.4) !important;
+    }
+    #stu-answer-pad > .gem-btn::before { height: 34% !important; top: 2px !important; }
+  }
 </style>
+
 
 
 
@@ -1232,7 +1307,7 @@
     </div>
 
     <!-- Student Active Answer Screen (FULL SCREEN AUTO-FIT) -->
-    <div id="student-play-card" class="hidden flex-1 min-h-0 h-full w-full max-w-5xl flex flex-col gap-2.5 overflow-hidden">
+    <div id="student-play-card" class="hidden flex-1 min-h-0 h-full w-full flex flex-col gap-2 overflow-hidden">
       <!-- HUD -->
       <div id="stu-hud-bar" class="glass-panel rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 shrink-0 transition-all duration-300">
         <div class="flex items-center gap-2.5">
@@ -1274,7 +1349,7 @@
       </div>
 
       <!-- Question Preview (Handy on Mobile) -->
-      <div class="glass-panel rounded-2xl px-4 py-3 text-center shrink-0">
+      <div id="stu-q-wrap" class="glass-panel rounded-2xl px-4 py-2.5 text-center shrink-0">
         <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1" id="stu-q-label">Question 1</div>
         <div id="stu-q-text" class="font-quiz text-[clamp(1rem,3vw,1.5rem)] text-white leading-snug"></div>
         <div id="stu-q-img-wrap" class="hidden mt-2 flex justify-center">
@@ -2927,9 +3002,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const opts = Array.isArray(q.options) && q.options.length > 0 ? q.options : (q.type === 'tf' ? ['True', 'False'] : []);
     const themes = ['gem-fire', 'gem-water', 'gem-bolt', 'gem-leaf'];
     const icons = ['🔥', '💧', '⚡', '🍃'];
-    pad.className = 'flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 auto-rows-fr gap-2.5 overflow-hidden';
+    pad.className = 'flex-1 min-h-0 grid grid-cols-2 auto-rows-fr gap-2 overflow-hidden';
     pad.innerHTML = opts.map((opt, i) => `
-      <button data-choice="${i}" class="gem-btn ${themes[i % 4]} h-full min-h-[64px] p-4 font-quiz text-[clamp(1.1rem,3vw,1.7rem)] flex items-center justify-center sm:justify-start gap-3 text-left">
+      <button data-choice="${i}" class="gem-btn ${themes[i % 4]} h-full min-h-0 p-3 font-quiz flex items-center justify-center gap-2 text-center leading-tight">
         <span class="gem-sweep"></span>${ELEM_WATERMARKS[i % 4]}
         <span class="text-2xl sm:text-3xl relative z-10">${icons[i % 4]}</span><span class="relative z-10 leading-tight">${escapeHtml(opt)}</span>
       </button>
