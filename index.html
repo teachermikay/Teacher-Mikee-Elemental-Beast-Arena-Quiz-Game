@@ -544,7 +544,7 @@
   }
   #host-options-area {
     flex: 1 1 0%;
-    min-height: 0;
+    min-height: 150px;
     overflow: hidden;
   }
   #host-options-area > .gem-btn {
@@ -554,7 +554,7 @@
     justify-content: center;
   }
   #host-q-img {
-    max-height: clamp(70px, 20vh, 200px) !important;
+    max-height: clamp(64px, 16vh, 132px) !important;
   }
   #host-live-lb {
     flex: 1 1 0%;
@@ -1249,23 +1249,23 @@
       <!-- Main Stage: Question + Live Mini Leaderboard -->
       <div id="host-play-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
         <div class="lg:col-span-8 glass-panel rounded-3xl p-3 sm:p-4 flex flex-col gap-2.5 min-h-0 overflow-hidden">
-          <div class="text-center">
-            <div id="host-q-type-label" class="text-xs uppercase tracking-widest text-emerald-300 font-bold mb-1">Multiple Choice</div>
-            <h2 id="host-q-text" class="font-quiz text-[clamp(1.15rem,2.7vw,2.2rem)] text-white leading-snug">Loading Question...</h2>
-            <div id="host-q-img-wrap" class="hidden mt-3 flex justify-center">
-              <img id="host-q-img" class="max-h-48 sm:max-h-60 rounded-2xl border-2 border-emerald-400/40 shadow-lg object-contain bg-black/30" alt="Question visual" />
+          <div class="shrink-0 flex flex-col gap-1">
+            <div id="host-q-type-label" class="text-[11px] uppercase tracking-widest text-emerald-300 font-bold text-center">Multiple Choice</div>
+            <div class="flex flex-row items-center justify-center gap-3 sm:gap-5 px-1">
+              <div id="host-q-img-wrap" class="hidden shrink-0 flex items-center justify-center">
+                <img id="host-q-img" class="h-[clamp(64px,16vh,132px)] w-auto max-w-[38vw] rounded-2xl border-2 border-emerald-400/50 shadow-lg object-contain bg-black/30" alt="Question visual" />
+              </div>
+              <h2 id="host-q-text" class="font-quiz text-[clamp(1.1rem,2.6vw,2.15rem)] text-white leading-tight text-center">Loading Question...</h2>
             </div>
           </div>
 
           <!-- Options / Vote Bars -->
           <div id="host-options-area" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
 
-          <!-- Learning Time Callout -->
-          <div id="host-learning-box" class="hidden rounded-2xl bg-emerald-950/90 border border-emerald-400/45 p-3.5 text-sm text-emerald-100">
-            <div class="font-game font-bold text-yellow-300 flex items-center gap-2 mb-1">
-              <span>💡 Learning Time</span>
-            </div>
-            <div id="host-learning-text"></div>
+          <!-- Learning Time Callout (compact strip so options stay big!) -->
+          <div id="host-learning-box" class="hidden shrink-0 rounded-xl bg-emerald-950/95 border border-emerald-400/55 px-3 py-1.5 text-xs sm:text-sm text-emerald-100 flex items-center gap-2">
+            <span class="font-game font-bold text-yellow-300 shrink-0">💡 Learning Time:</span>
+            <span id="host-learning-text" class="truncate sm:whitespace-normal"></span>
           </div>
 
           <!-- Teacher Controls -->
@@ -1575,6 +1575,17 @@
       </div>
 
       <div id="studio-questions-list" class="flex flex-col gap-3"></div>
+      <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button id="btn-bot-add-mc" class="gem-btn gem-leaf px-3 py-1.5 text-xs">+ MC Q</button>
+          <button id="btn-bot-add-tf" class="gem-btn gem-bolt px-3 py-1.5 text-xs">+ True/False</button>
+          <button id="btn-bot-add-open" class="gem-btn gem-obsidian px-3 py-1.5 text-xs">+ Open</button>
+          <button id="btn-bot-add-unscramble" class="gem-btn gem-fire px-3 py-1.5 text-xs">+ Unscramble</button>
+          <button id="btn-bot-add-sentence" class="gem-btn gem-water px-3 py-1.5 text-xs">+ Sentence</button>
+          <button id="btn-bot-add-sequence" class="gem-btn gem-cosmic px-3 py-1.5 text-xs">+ Sequence</button>
+        </div>
+        <button id="btn-studio-top" class="gem-btn gem-obsidian px-3 py-1.5 text-xs">▲ Top</button>
+      </div>
     </div>
 
     <!-- TAB B: SUPABASE & GITHUB SETUP -->
@@ -2244,7 +2255,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
   function handleIncomingSync(msg) {
     if (!msg || !msg.type) return;
-    if ((msg.type === 'JOIN' || msg.type === 'REJOIN') && state.view === 'host' && msg.room === state.roomCode) {
+    if (msg.type === 'REQUEST_SNAPSHOT' && state.view === 'host' && msg.room === state.roomCode) {
+      broadcastHostSnapshot();
+    } else if ((msg.type === 'JOIN' || msg.type === 'REJOIN') && state.view === 'host' && msg.room === state.roomCode) {
       addOrUpdatePlayer(msg.payload, msg.type === 'REJOIN');
       sfx.join();
       toast(`${msg.payload.name} ${msg.type==='REJOIN'?'reconnected!':'joined the arena!'}`, 'emerald');
@@ -3027,6 +3040,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('stu-wait-room').textContent = code;
     ensureSupabaseChannel(code);
     broadcastLocal('JOIN', { room: code, id: state.stuId, name, avatar_id: state.stuAvatar });
+    startStudentWaitSync(code);
     if (state.mode === 'supabase' && state.sbClient) {
       try { state.sbClient.from('arena_players').upsert({ id: state.stuId, room_code: code, name, avatar_id: state.stuAvatar, score: 0, correct: 0, wrong: 0, streak: 0 }); } catch (e) {}
     }
@@ -3199,9 +3213,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     lockBanner.classList.remove('hidden', 'reveal-correct-card', 'reveal-wrong-card', 'reveal-pop');
     void lockBanner.offsetWidth;
     lockBanner.classList.add('reveal-pop');
-    $('stu-status-icon').textContent = '🔒';
-    $('stu-status-title').innerHTML = '<span class="text-3xl sm:text-5xl text-yellow-200 tracking-wide">ANSWER LOCKED!</span>';
-    $('stu-status-sub').innerHTML = '<span class="text-base sm:text-xl font-bold text-emerald-100 mt-2 block">Wait for the reveal on the Smartboard!</span>';
+    const avBig = getAvatar(state.stuAvatar).svg;
+    const auraBig = getStreakAuraClass(state.stuStreak);
+    $('stu-status-icon').innerHTML = `<div class="w-32 h-32 sm:w-44 sm:h-44 mx-auto mb-3 float-slow rounded-full ${auraBig}">${avBig}</div>`;
+    $('stu-status-title').innerHTML = '<span class="text-3xl sm:text-5xl text-yellow-200 tracking-wide">⏳ ANSWER LOCKED!</span>';
+    $('stu-status-sub').innerHTML = '<span class="text-base sm:text-xl font-bold text-emerald-100 mt-2 block">Waiting for your score reveal on the Smartboard...</span>';
   }
 
   function updatePowerupCountsUI() {
@@ -3348,13 +3364,43 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     // Paste image support on question cards
     list.querySelectorAll('[data-qcard]').forEach(card => {
       card.addEventListener('paste', ev => {
-        const item = Array.from(ev.clipboardData?.items || []).find(it => it.type.startsWith('image/'));
-        if (item) {
+        const qIdx = +card.dataset.qcard;
+        const cd = ev.clipboardData;
+        if (!cd) return;
+        const imgItem = Array.from(cd.items || []).find(it => it.type.startsWith('image/'));
+        if (imgItem) {
           ev.preventDefault();
-          const file = item.getAsFile();
+          compressImageFile(imgItem.getAsFile(), dataUrl => {
+            state.quiz.questions[qIdx].image = dataUrl;
+            saveQuiz(); renderQuizStudio(); toast('Image pasted into question!', 'emerald');
+          });
+          return;
+        }
+        const htmlStr = cd.getData('text/html') || '';
+        const srcMatch = htmlStr.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (srcMatch && srcMatch[1]) {
+          ev.preventDefault();
+          state.quiz.questions[qIdx].image = srcMatch[1];
+          saveQuiz(); renderQuizStudio(); toast('Copied web image attached!', 'emerald');
+          return;
+        }
+        const txt = (cd.getData('text/plain') || '').trim();
+        if (/^(data:image\/|https?:\/\/.*\.(png|jpe?g|gif|webp|svg|bmp)(\?.*)?$)/i.test(txt)) {
+          ev.preventDefault();
+          state.quiz.questions[qIdx].image = txt;
+          saveQuiz(); renderQuizStudio(); toast('Image link attached!', 'emerald');
+        }
+      });
+      card.addEventListener('dragover', ev => { ev.preventDefault(); card.classList.add('ring-2', 'ring-sky-400'); });
+      card.addEventListener('dragleave', () => card.classList.remove('ring-2', 'ring-sky-400'));
+      card.addEventListener('drop', ev => {
+        ev.preventDefault();
+        card.classList.remove('ring-2', 'ring-sky-400');
+        const file = Array.from(ev.dataTransfer?.files || []).find(f => f.type.startsWith('image/'));
+        if (file) {
           compressImageFile(file, dataUrl => {
             state.quiz.questions[+card.dataset.qcard].image = dataUrl;
-            saveQuiz(); renderQuizStudio(); toast('Image pasted into question!', 'emerald');
+            saveQuiz(); renderQuizStudio(); toast('Image dropped into question!', 'emerald');
           });
         }
       });
@@ -3760,9 +3806,14 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
     $('local-q-badge').textContent = `Q${idx + 1}/${state.quiz.questions.length}`;
     $('local-lightning-badge').classList.toggle('hidden', !isLightning);
-    $('local-q-text').textContent = q.text;
-    if (q.image) { $('local-q-img').src = q.image; $('local-q-img').classList.remove('hidden'); }
-    else $('local-q-img').classList.add('hidden');
+    if (localBattle.count === 1) {
+      $('local-q-text').textContent = 'Solo Touch Mode';
+      $('local-q-img').classList.add('hidden');
+    } else {
+      $('local-q-text').textContent = q.text;
+      if (q.image) { $('local-q-img').src = q.image; $('local-q-img').classList.remove('hidden'); }
+      else $('local-q-img').classList.add('hidden');
+    }
 
     renderLocalTeamsGrid();
     updateLocalTimerUI();
@@ -3809,7 +3860,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const grid = $('local-teams-grid');
     const c = localBattle.count;
     grid.className = c === 1
-      ? 'flex-1 min-h-0 grid grid-cols-1 gap-2.5 overflow-hidden max-w-4xl w-full mx-auto'
+      ? 'flex-1 min-h-0 grid grid-cols-1 gap-2.5 overflow-hidden w-full'
       : c === 2
         ? 'flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-hidden'
         : c === 3
@@ -3824,7 +3875,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     grid.innerHTML = localBattle.teams.map(t => {
       const av = getAvatar(t.preset.avatar);
       const isLeader = localBattle.count > 1 && maxTeamScore > 0 && t.score === maxTeamScore;
-      const optCols = q.type === 'tf' ? (c >= 3 ? 'grid-cols-1' : 'grid-cols-2') : (c >= 3 ? 'grid-cols-1' : 'grid-cols-2 grid-rows-2');
+      const optCols = q.type === 'tf' ? (c >= 3 ? 'grid-cols-1' : 'grid-cols-2') : (c === 1 ? 'grid-cols-2 md:grid-cols-4' : (c >= 3 ? 'grid-cols-1' : 'grid-cols-2 grid-rows-2'));
 
       let bodyHtml = '';
       if (q.type === 'unscramble' || q.type === 'sentence' || q.type === 'sequence') {
@@ -3902,6 +3953,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         ${c>1&&localBattle.allowFog?`<button data-lpu="${t.id}:fog" class="gem-btn gem-cosmic py-1 px-1 text-[10px] sm:text-xs font-bold flex items-center justify-center gap-0.5" title="Cosmic Fog" ${t.powerups.fog<=0||t.locked||localBattle.phase!=='question'?'disabled':''}>🌀<span>${t.powerups.fog}</span></button>`:''}
       </div>`;
 
+      const soloHeroRow = c === 1 ? `<div class="shrink-0 flex flex-row items-center justify-center gap-4 sm:gap-6 py-2 px-3 rounded-2xl bg-black/30 border border-emerald-400/25">
+        ${q.image ? `<img src="${q.image}" class="h-[clamp(80px,22vh,175px)] w-auto max-w-[38vw] rounded-2xl border-2 border-emerald-400/50 shadow-lg object-contain bg-black/30 shrink-0" alt="" />` : ''}
+        <div class="font-quiz text-[clamp(1.25rem,3.4vw,2.6rem)] text-white leading-tight text-center">${escapeHtml(q.text)}</div>
+      </div>` : '';
       return `<div class="team-lane ${t.preset.cls} ${isLeader?'leader-glow':''} ${t.fogged?'team-fogged':''}" data-lanediv="${t.id}">
         <div class="flex flex-col gap-1.5 shrink-0 border-b border-white/15 pb-2">
           <div class="flex items-center justify-between gap-1.5">
@@ -3916,6 +3971,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           ${t.streak>=2 ? `<div class="text-[10px] font-bold text-orange-300 text-center -mt-1">🔥 ${t.streak} Streak!</div>` : ''}
           ${puBar}
         </div>
+        ${soloHeroRow}
         ${bodyHtml}
         ${overlayHtml}
       </div>`;
@@ -3999,7 +4055,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         }
         const tip = document.createElement('div');
         tip.className = 'rounded-xl bg-emerald-950/95 border border-emerald-400/60 p-2.5 text-xs sm:text-sm text-emerald-100 shrink-0';
-        tip.innerHTML = `<strong class="text-yellow-300">💡 Learn Mode (BGM paused):</strong> ${escapeHtml(q.explanation || 'Correct answer: ' + formatCorrectAnswerText(q))}`;
+        tip.innerHTML = `<strong class="text-yellow-300">💡 Learn Mode (BGM paused):</strong> ${q.explanation ? escapeHtml(q.explanation) : ('Correct answer: ' + formatCorrectAnswerText(q))}`;
         lane.appendChild(tip);
         toast('Learn Mode active — BGM paused', 'sky');
       };
@@ -4232,6 +4288,23 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     });
   }
 
+  let stuWaitPollId = null;
+  function startStudentWaitSync(roomCode) {
+    stopStudentWaitSync();
+    const ping = () => {
+      if (state.view === 'student' && state.stuRoom === roomCode && !$('student-wait-card').classList.contains('hidden')) {
+        broadcastLocal('REQUEST_SNAPSHOT', { room: roomCode, id: state.stuId });
+      } else {
+        stopStudentWaitSync();
+      }
+    };
+    setTimeout(ping, 350);
+    stuWaitPollId = setInterval(ping, 1500);
+  }
+  function stopStudentWaitSync() {
+    if (stuWaitPollId) { clearInterval(stuWaitPollId); stuWaitPollId = null; }
+  }
+
   function wireV5Events() {
     $('btn-host-live-qr').onclick = () => {
       $('live-stu-qr-code').textContent = state.roomCode;
@@ -4279,6 +4352,19 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     };
     $('tab-quiz-editor').addEventListener('click', () => { $('panel-history').classList.add('hidden'); $('panel-history').classList.remove('flex'); });
     $('tab-supabase').addEventListener('click', () => { $('panel-history').classList.add('hidden'); $('panel-history').classList.remove('flex'); });
+    $('btn-bot-add-mc').onclick = () => $('btn-add-question').click();
+    $('btn-bot-add-tf').onclick = () => {
+      state.quiz.questions.push({ id: 'q_' + Date.now(), type: 'tf', text: 'True or False statement', options: ['True', 'False'], answer: '0', time: 15, image: '', explanation: '' });
+      saveQuiz(); renderQuizStudio(); toast('Added True/False Q!', 'gold');
+    };
+    $('btn-bot-add-open').onclick = () => {
+      state.quiz.questions.push({ id: 'q_' + Date.now(), type: 'open', text: 'Type your answer!', options: [], answer: '*', time: 20, image: '', explanation: '' });
+      saveQuiz(); renderQuizStudio(); toast('Added Open Response Q!', 'sky');
+    };
+    $('btn-bot-add-unscramble').onclick = () => $('btn-add-unscramble').click();
+    $('btn-bot-add-sentence').onclick = () => $('btn-add-sentence').click();
+    $('btn-bot-add-sequence').onclick = () => $('btn-add-sequence').click();
+    $('btn-studio-top').onclick = () => { $('view-studio').scrollTo({ top: 0, behavior: 'smooth' }); };
     $('btn-clear-history').onclick = () => { try { localStorage.removeItem('eba_history_v1'); } catch (e) {} renderScoreHistory(); toast('History cleared', 'sky'); };
 
     try {
@@ -4300,6 +4386,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         $('stu-wait-room').textContent = sess.room;
         ensureSupabaseChannel(sess.room);
         broadcastLocal('REJOIN', { room: sess.room, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar });
+        startStudentWaitSync(sess.room);
         toast('Rejoining live arena... syncing your score!', 'emerald');
       }
     } catch (e) {}
