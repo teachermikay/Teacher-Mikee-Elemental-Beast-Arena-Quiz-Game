@@ -1,0 +1,3823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Elemental Beast Arena — Created by Teacher Mikee</title>
+<meta name="theme-color" content="#06261d" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+  :root {
+    --bg-emerald: #062a1f;
+    --bg-obsidian: #050a0e;
+    --card-bg: rgba(10, 28, 25, 0.84);
+    --card-border: rgba(52, 211, 153, 0.28);
+    --fire-a: #ff5a26; --fire-b: #ff9c1a; --fire-d: #a62400;
+    --water-a: #0ea5e9; --water-b: #38bdf8; --water-d: #035a86;
+    --bolt-a: #eab308; --bolt-b: #fde047; --bolt-d: #9a6c00;
+    --leaf-a: #10b981; --leaf-b: #4ade80; --leaf-d: #046c4e;
+    --cosmic-a: #8b5cf6; --cosmic-b: #e879f9; --cosmic-d: #4c1d95;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: #f0fdf4;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(16, 185, 129, 0.34), transparent 65%),
+      radial-gradient(ellipse 50% 45% at 15% 85%, rgba(139, 92, 246, 0.18), transparent 60%),
+      radial-gradient(ellipse 50% 45% at 88% 82%, rgba(255, 90, 38, 0.14), transparent 60%),
+      linear-gradient(165deg, #073326 0%, #061b17 48%, #04080b 100%);
+    overflow-x: hidden;
+  }
+
+  .font-game { font-family: 'Fredoka', 'Inter', sans-serif; letter-spacing: 0.01em; }
+
+  /* Floating ambient orbs */
+  #particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .orb-particle {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(1px);
+    opacity: 0.38;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(110vh) scale(0.7); opacity: 0; }
+    15% { opacity: 0.45; }
+    85% { opacity: 0.4; }
+    100% { transform: translateY(-15vh) scale(1.25); opacity: 0; }
+  }
+
+  /* Main Arena lightning border during Lightning Round */
+  body.lightning-mode #arena-frame {
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.75), 0 0 42px rgba(250, 204, 21, 0.45), inset 0 0 32px rgba(250, 204, 21, 0.16);
+    animation: lightningPulse 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes lightningPulse {
+    from { box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55), 0 0 28px rgba(250, 204, 21, 0.28); }
+    to   { box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.95), 0 0 56px rgba(234, 179, 8, 0.65); }
+  }
+
+  /* Glass panel */
+  .glass-panel {
+    background: linear-gradient(180deg, rgba(14, 42, 36, 0.86) 0%, rgba(7, 19, 20, 0.92) 100%);
+    border: 1px solid rgba(52, 211, 153, 0.26);
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(12px);
+  }
+
+  /* 3D Glossy Gem Buttons */
+  .gem-btn {
+    position: relative;
+    border: none;
+    border-radius: 1.1rem;
+    font-family: 'Fredoka', 'Inter', sans-serif;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.11s cubic-bezier(.2,.8,.2,1), box-shadow 0.11s ease, filter 0.15s ease;
+    transform: translateY(0);
+    user-select: none;
+  }
+  .gem-btn::before {
+    content: "";
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 4px;
+    height: 44%;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.08) 100%);
+    pointer-events: none;
+  }
+  .gem-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1.5px solid rgba(255,255,255,0.28);
+    pointer-events: none;
+  }
+  .gem-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); }
+  .gem-btn:active:not(:disabled) { transform: translateY(4px); }
+  .gem-btn:disabled { opacity: 0.48; cursor: not-allowed; filter: grayscale(0.35); }
+
+  .gem-fire {
+    background: linear-gradient(180deg, var(--fire-b) 0%, var(--fire-a) 68%, #d93800 100%);
+    box-shadow: 0 6px 0 var(--fire-d), 0 12px 24px rgba(255, 90, 38, 0.35), inset 0 -2px 6px rgba(0,0,0,0.28);
+  }
+  .gem-fire:active:not(:disabled) { box-shadow: 0 2px 0 var(--fire-d), 0 4px 10px rgba(255, 90, 38, 0.3); }
+
+  .gem-water {
+    background: linear-gradient(180deg, var(--water-b) 0%, var(--water-a) 68%, #0284c7 100%);
+    box-shadow: 0 6px 0 var(--water-d), 0 12px 24px rgba(14, 165, 233, 0.35), inset 0 -2px 6px rgba(0,0,0,0.25);
+  }
+  .gem-water:active:not(:disabled) { box-shadow: 0 2px 0 var(--water-d), 0 4px 10px rgba(14, 165, 233, 0.3); }
+
+  .gem-bolt {
+    background: linear-gradient(180deg, var(--bolt-b) 0%, var(--bolt-a) 72%, #ca8a04 100%);
+    color: #291700;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.45);
+    box-shadow: 0 6px 0 var(--bolt-d), 0 12px 24px rgba(234, 179, 8, 0.35), inset 0 -2px 6px rgba(0,0,0,0.18);
+  }
+  .gem-bolt:active:not(:disabled) { box-shadow: 0 2px 0 var(--bolt-d), 0 4px 10px rgba(234, 179, 8, 0.25); }
+
+  .gem-leaf {
+    background: linear-gradient(180deg, var(--leaf-b) 0%, var(--leaf-a) 68%, #059669 100%);
+    box-shadow: 0 6px 0 var(--leaf-d), 0 12px 24px rgba(16, 185, 129, 0.35), inset 0 -2px 6px rgba(0,0,0,0.25);
+  }
+  .gem-leaf:active:not(:disabled) { box-shadow: 0 2px 0 var(--leaf-d), 0 4px 10px rgba(16, 185, 129, 0.3); }
+
+  .gem-cosmic {
+    background: linear-gradient(180deg, var(--cosmic-b) 0%, var(--cosmic-a) 68%, #6d28d9 100%);
+    box-shadow: 0 6px 0 var(--cosmic-d), 0 12px 24px rgba(139, 92, 246, 0.38), inset 0 -2px 6px rgba(0,0,0,0.28);
+  }
+  .gem-cosmic:active:not(:disabled) { box-shadow: 0 2px 0 var(--cosmic-d), 0 4px 10px rgba(139, 92, 246, 0.3); }
+
+  .gem-obsidian {
+    background: linear-gradient(180deg, #334155 0%, #1e293b 70%, #0f172a 100%);
+    box-shadow: 0 5px 0 #020617, 0 8px 18px rgba(0,0,0,0.45);
+  }
+  .gem-obsidian:active:not(:disabled) { box-shadow: 0 1px 0 #020617; }
+
+  /* Screen Shake & Critical Hit Effects */
+  @keyframes critShake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    15% { transform: translate(-7px, 4px) rotate(-0.8deg); }
+    30% { transform: translate(7px, -4px) rotate(0.8deg); }
+    45% { transform: translate(-6px, -3px) rotate(-0.6deg); }
+    60% { transform: translate(6px, 3px) rotate(0.6deg); }
+    75% { transform: translate(-3px, 2px) rotate(-0.3deg); }
+  }
+  .shake-crit { animation: critShake 0.42s ease-out; }
+
+  @keyframes popIn {
+    0% { transform: scale(0.75); opacity: 0; }
+    65% { transform: scale(1.06); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .pop-in { animation: popIn 0.34s cubic-bezier(.2,.9,.2,1.15) both; }
+
+  @keyframes floatSlow {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
+  .float-slow { animation: floatSlow 3.2s ease-in-out infinite; }
+
+  /* Crit / Feedback Burst Overlay */
+  @keyframes burstZoom {
+    0% { transform: translate(-50%, -50%) scale(0.4) rotate(-8deg); opacity: 0; }
+    25% { transform: translate(-50%, -50%) scale(1.18) rotate(2deg); opacity: 1; }
+    70% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.25) rotate(0deg); opacity: 0; }
+  }
+  .burst-banner {
+    position: fixed;
+    left: 50%;
+    top: 42%;
+    z-index: 80;
+    pointer-events: none;
+    animation: burstZoom 1.25s ease-out forwards;
+  }
+
+  /* Avatar ring aura for streak */
+  .streak-aura {
+    box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(250, 204, 21, 0.78);
+    animation: auraSpin 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes auraSpin {
+    from { box-shadow: 0 0 0 2px #fde047, 0 0 12px rgba(250, 204, 21, 0.55); }
+    to   { box-shadow: 0 0 0 4px #fb923c, 0 0 24px rgba(251, 146, 60, 0.9); }
+  }
+
+  /* QR container */
+  .qr-box svg, .qr-box img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+  }
+
+  /* Confetti canvas */
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 70;
+  }
+
+  /* Subtle scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+  ::-webkit-scrollbar-thumb { background: rgba(16,185,129,0.45); border-radius: 9999px; }
+
+  /* Lightning overlay bolt */
+  .lightning-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(253,224,71,0.38) 0%, transparent 70%);
+    z-index: 60;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .lightning-flash.show { opacity: 1; }
+
+  /* Correct / Wrong answer highlight */
+  .answer-correct {
+    outline: 4px solid #4ade80;
+    box-shadow: 0 0 32px rgba(74, 222, 128, 0.8) !important;
+    transform: scale(1.03);
+  }
+  .answer-dim {
+    opacity: 0.34;
+    filter: grayscale(0.45);
+  }
+
+  /* Custom inputs */
+  .arena-input {
+    background: rgba(3, 15, 14, 0.82);
+    border: 1.5px solid rgba(52, 211, 153, 0.35);
+    color: #ecfdf5;
+    border-radius: 0.85rem;
+    padding: 0.65rem 0.9rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .arena-input:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+  }
+
+  /* Podium shine */
+  .podium-1 { background: linear-gradient(180deg, #fde047 0%, #eab308 55%, #a16207 100%); box-shadow: 0 10px 30px rgba(234,179,8,0.4); }
+  .podium-2 { background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 60%, #475569 100%); }
+  .podium-3 { background: linear-gradient(180deg, #fdba74 0%, #ea580c 60%, #9a3412 100%); }
+
+  /* ===== PREMIUM ARENA UPGRADES ===== */
+  #arena-stadium-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .spotlight-sweep {
+    position: absolute;
+    top: -15%;
+    width: 48vw;
+    height: 115vh;
+    background: linear-gradient(180deg, rgba(52,211,153,0.16) 0%, rgba(16,185,129,0.04) 48%, transparent 80%);
+    filter: blur(22px);
+    transform-origin: top center;
+    animation: sweepLeft 9s ease-in-out infinite alternate;
+  }
+  .spotlight-sweep.right {
+    right: -8%;
+    background: linear-gradient(180deg, rgba(253,224,71,0.14) 0%, rgba(139,92,246,0.05) 50%, transparent 80%);
+    animation: sweepRight 10.5s ease-in-out infinite alternate;
+  }
+  .spotlight-sweep.left { left: -8%; }
+  @keyframes sweepLeft {
+    from { transform: rotate(-18deg) translateX(-4%); opacity: 0.65; }
+    to   { transform: rotate(12deg) translateX(6%); opacity: 1; }
+  }
+  @keyframes sweepRight {
+    from { transform: rotate(18deg) translateX(4%); opacity: 0.6; }
+    to   { transform: rotate(-14deg) translateX(-6%); opacity: 0.95; }
+  }
+
+  /* Crystal-beveled glass panel with metallic corner brackets */
+  .glass-panel {
+    position: relative;
+    background: linear-gradient(165deg, rgba(16, 48, 40, 0.88) 0%, rgba(6, 20, 22, 0.94) 55%, rgba(4, 12, 16, 0.95) 100%);
+    border: 1.5px solid rgba(52, 211, 153, 0.34);
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 0 28px rgba(16, 185, 129, 0.08);
+    backdrop-filter: blur(14px);
+  }
+  .glass-panel::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(135deg, rgba(253,224,71,0.45) 0%, transparent 24%, transparent 76%, rgba(56,189,248,0.45) 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Hover light sweep + inner facet on 3D gem buttons */
+  .gem-btn {
+    box-shadow: 0 6px 0 rgba(0,0,0,0.45), 0 14px 28px rgba(0,0,0,0.36);
+  }
+  .gem-btn .gem-sweep {
+    position: absolute;
+    top: -10%;
+    bottom: -10%;
+    left: -60%;
+    width: 45%;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.38) 50%, transparent 100%);
+    transform: skewX(-24deg);
+    pointer-events: none;
+    transition: left 0.55s cubic-bezier(.2,.8,.2,1);
+  }
+  .gem-btn:hover:not(:disabled) .gem-sweep { left: 135%; }
+  .gem-watermark {
+    position: absolute;
+    right: -10px;
+    bottom: -12px;
+    width: 82px;
+    height: 82px;
+    opacity: 0.16;
+    pointer-events: none;
+    transform: rotate(-10deg);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .gem-btn:hover:not(:disabled) .gem-watermark {
+    transform: rotate(-2deg) scale(1.08);
+    opacity: 0.24;
+  }
+
+  /* Portal / Diagonal Screen Wipe */
+  #screen-wipe {
+    position: fixed;
+    inset: -20%;
+    z-index: 85;
+    pointer-events: none;
+    background: linear-gradient(125deg, transparent 0%, rgba(16,185,129,0.88) 40%, rgba(253,224,71,0.92) 50%, rgba(139,92,246,0.88) 60%, transparent 100%);
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+  }
+  #screen-wipe.active {
+    animation: portalWipe 0.52s cubic-bezier(.4,0,.2,1) forwards;
+  }
+  @keyframes portalWipe {
+    0%   { transform: translateX(-120%) skewX(-18deg); opacity: 0.95; }
+    50%  { transform: translateX(0%) skewX(-18deg); opacity: 1; }
+    100% { transform: translateX(120%) skewX(-18deg); opacity: 0; }
+  }
+
+  /* Cinematic 3-2-1-GO Countdown Overlay */
+  #countdown-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 88;
+    background: radial-gradient(circle, rgba(6,42,31,0.72) 0%, rgba(2,6,10,0.88) 100%);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  #countdown-overlay.hidden { display: none; }
+  .cd-ring {
+    position: absolute;
+    width: 190px;
+    height: 190px;
+    border-radius: 9999px;
+    border: 6px solid #fde047;
+    box-shadow: 0 0 42px rgba(250,204,21,0.8);
+    animation: cdRingPulse 0.78s ease-out forwards;
+  }
+  @keyframes cdRingPulse {
+    0%   { transform: scale(0.45); opacity: 1; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
+  .cd-num {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: clamp(5rem, 18vw, 10rem);
+    color: #fef08a;
+    text-shadow: 0 0 45px rgba(234,179,8,0.95), 0 8px 0 #713f12;
+    animation: cdPop 0.72s cubic-bezier(.15,.9,.25,1.2) forwards;
+  }
+  @keyframes cdPop {
+    0%   { transform: scale(2.1) rotate(-8deg); opacity: 0; }
+    25%  { transform: scale(0.95) rotate(2deg); opacity: 1; }
+    75%  { transform: scale(1.02) rotate(0deg); opacity: 1; }
+    100% { transform: scale(0.75); opacity: 0; }
+  }
+
+  /* Animated SVG Lightning Bolts on screen edges */
+  #lightning-bolts-svg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 55;
+    opacity: 0;
+  }
+  body.lightning-mode #lightning-bolts-svg {
+    opacity: 1;
+    animation: boltFlicker 2.2s infinite;
+  }
+  @keyframes boltFlicker {
+    0%, 72%, 100% { opacity: 0.14; }
+    74% { opacity: 0.95; }
+    76% { opacity: 0.25; }
+    79% { opacity: 1; }
+    83% { opacity: 0.18; }
+  }
+
+  /* Champion Sunburst Rays */
+  .sunburst-rays {
+    position: absolute;
+    left: 50%;
+    top: 38%;
+    width: 440px;
+    height: 440px;
+    transform: translate(-50%, -50%);
+    background: repeating-conic-gradient(from 0deg, rgba(253,224,71,0.22) 0deg 12deg, transparent 12deg 28deg);
+    border-radius: 9999px;
+    pointer-events: none;
+    z-index: 0;
+    mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 72%);
+    -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 72%);
+    animation: spinRays 20s linear infinite;
+  }
+  @keyframes spinRays { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+  /* Podium staggered reveal */
+  .podium-reveal { opacity: 0; transform: translateY(40px) scale(0.92); animation: podiumRise 0.65s cubic-bezier(.2,.9,.2,1.15) forwards; }
+  @keyframes podiumRise {
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Rank delta badge */
+  .rank-up { color: #4ade80; font-size: 10px; font-weight: 800; }
+  .rank-down { color: #fb7185; font-size: 10px; font-weight: 800; }
+
+  /* Audio Mixer Popover */
+  #audio-popover {
+    position: fixed;
+    top: 62px;
+    right: 16px;
+    z-index: 95;
+    width: 240px;
+  }
+
+  /* ===== V3 UPGRADES: NO-SCROLL FIT, HERO TITLE, BALSAMIQ QUIZ FONT, STUDENT REVEAL ===== */
+  .font-quiz {
+    font-family: 'Balsamiq Sans', 'Fredoka', cursive, sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.015em;
+  }
+
+  /* Rock-solid Flexbox 100dvh shell — ZERO cropping, ZERO dead space on any screen */
+  html, body {
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    flex: 0 0 auto;
+    padding-top: clamp(4px, 0.8vh, 10px) !important;
+    padding-bottom: clamp(4px, 0.6vh, 8px) !important;
+  }
+  #arena-frame {
+    flex: 1 1 0%;
+    min-height: 0 !important;
+    max-height: 100%;
+    overflow: hidden;
+    padding-top: clamp(2px, 0.6vh, 8px) !important;
+    padding-bottom: clamp(6px, 1vh, 12px) !important;
+    display: flex;
+    flex-direction: column;
+  }
+  #view-home, #view-host, #host-lobby, #host-play, #view-student, #view-remote {
+    min-height: 0 !important;
+    max-height: 100%;
+    height: 100%;
+  }
+  /* Auto-scale hero & buttons gracefully on short widescreen viewports */
+  #view-home > div {
+    height: 100%;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: center;
+    gap: clamp(4px, 1vh, 12px);
+  }
+  .home-entry-btn {
+    padding: clamp(10px, 1.9vh, 20px) clamp(12px, 1.6vw, 22px) !important;
+  }
+  /* Host play grid: fill remaining space, never push controls off screen */
+  #host-play-grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #host-options-area {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #host-options-area > .gem-btn {
+    min-height: 0 !important;
+    height: 100%;
+    padding: clamp(8px, 1.6vh, 18px) clamp(12px, 1.6vw, 22px) !important;
+    justify-content: center;
+  }
+  #host-q-img {
+    max-height: clamp(70px, 20vh, 200px) !important;
+  }
+  #host-live-lb {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  @media (max-height: 560px) {
+    #host-q-text { font-size: clamp(1rem, 3.2vh, 1.55rem) !important; }
+    .hero-title-3d { font-size: clamp(2rem, 8.5vh, 4rem) !important; }
+    #header-crest { width: 32px !important; height: 32px !important; }
+  }
+  /* Allow internal scroll only inside Quiz Studio editor & Final Score Table when needed */
+  #view-studio { overflow-y: auto; padding-right: 4px; }
+  #host-end { overflow-y: auto; padding-right: 4px; }
+  #host-lobby-players-wrap { overflow-y: auto; min-height: 0; }
+  #host-live-lb { overflow-y: auto; min-height: 0; }
+
+  /* Hero 3D Title & Glowing Logo */
+  .hero-title-3d {
+    font-family: 'Fredoka', 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: clamp(2.25rem, 6.8vw, 5.4rem);
+    line-height: 0.98;
+    background: linear-gradient(180deg, #fffde4 0%, #fde047 38%, #34d399 76%, #0ea5e9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 5px 0 rgba(6, 46, 36, 0.95)) drop-shadow(0 12px 28px rgba(16, 185, 129, 0.55));
+    letter-spacing: 0.015em;
+  }
+  .hero-crest-glow {
+    filter: drop-shadow(0 0 22px rgba(253, 224, 71, 0.55)) drop-shadow(0 0 42px rgba(16, 185, 129, 0.6));
+  }
+
+  /* Student Reveal Card Burst */
+  @keyframes revealCardPop {
+    0%   { transform: scale(0.7) translateY(20px); opacity: 0; }
+    60%  { transform: scale(1.04) translateY(-4px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .reveal-pop { animation: revealCardPop 0.45s cubic-bezier(.2,.9,.2,1.18) both; }
+  .reveal-correct-card {
+    background: radial-gradient(circle at 50% 0%, rgba(74,222,128,0.38), rgba(6,78,59,0.92) 70%);
+    border: 2.5px solid #4ade80 !important;
+    box-shadow: 0 0 45px rgba(74,222,128,0.5), inset 0 0 24px rgba(253,224,71,0.18);
+  }
+  .reveal-wrong-card {
+    background: radial-gradient(circle at 50% 0%, rgba(251,113,133,0.34), rgba(76,5,25,0.9) 70%);
+    border: 2.5px solid #fb7185 !important;
+    box-shadow: 0 0 40px rgba(251,113,133,0.4);
+  }
+
+  /* Orbiting 5-Element Halo Ring around Hero Crest */
+  .hero-orbit-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(128px, 28vh, 232px);
+    height: clamp(128px, 28vh, 232px);
+    margin: 0 auto;
+  }
+  .hero-orbit-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 2px dashed rgba(253, 224, 71, 0.35);
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.25), inset 0 0 24px rgba(139, 92, 246, 0.14);
+    animation: orbitSpin 14s linear infinite;
+    pointer-events: none;
+  }
+  .hero-orbit-ring-inner {
+    position: absolute;
+    inset: 14%;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(52, 211, 153, 0.28);
+    animation: orbitSpin 9s linear infinite reverse;
+    pointer-events: none;
+  }
+  .orbit-orb {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    top: 50%;
+    left: 50%;
+    margin: -7px 0 0 -7px;
+  }
+  .orbit-fire   { background: #ff5a26; box-shadow: 0 0 14px #ff5a26, 0 0 24px rgba(255,90,38,0.8); transform: rotate(0deg) translateY(calc(-1 * clamp(64px, 14vh, 116px))); }
+  .orbit-water  { background: #38bdf8; box-shadow: 0 0 14px #38bdf8, 0 0 24px rgba(56,189,248,0.8); transform: rotate(72deg) translateY(calc(-1 * clamp(64px, 14vh, 116px))); }
+  .orbit-bolt   { background: #fde047; box-shadow: 0 0 14px #fde047, 0 0 24px rgba(253,224,71,0.9); transform: rotate(144deg) translateY(calc(-1 * clamp(64px, 14vh, 116px))); }
+  .orbit-leaf   { background: #4ade80; box-shadow: 0 0 14px #4ade80, 0 0 24px rgba(74,222,128,0.8); transform: rotate(216deg) translateY(calc(-1 * clamp(64px, 14vh, 116px))); }
+  .orbit-cosmic { background: #e879f9; box-shadow: 0 0 14px #e879f9, 0 0 24px rgba(232,121,249,0.8); transform: rotate(288deg) translateY(calc(-1 * clamp(64px, 14vh, 116px))); }
+  @keyframes orbitSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* ===== LOCAL SINGLE & SPLIT-SCREEN TEAM BATTLE MODE ===== */
+  #view-local-battle {
+    min-height: 0 !important;
+    max-height: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .team-lane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    padding: clamp(8px, 1.2vh, 14px);
+    gap: clamp(6px, 0.9vh, 10px);
+    touch-action: manipulation;
+    background: linear-gradient(180deg, rgba(10, 26, 26, 0.92) 0%, rgba(4, 12, 16, 0.96) 100%);
+  }
+  .team-lane-fire  { border: 2.5px solid #ff5a26; box-shadow: inset 0 0 28px rgba(255,90,38,0.18), 0 0 18px rgba(255,90,38,0.25); }
+  .team-lane-water { border: 2.5px solid #38bdf8; box-shadow: inset 0 0 28px rgba(56,189,248,0.18), 0 0 18px rgba(56,189,248,0.25); }
+  .team-lane-bolt  { border: 2.5px solid #fde047; box-shadow: inset 0 0 28px rgba(253,224,71,0.16), 0 0 18px rgba(253,224,71,0.22); }
+  .team-lane-leaf  { border: 2.5px solid #4ade80; box-shadow: inset 0 0 28px rgba(74,222,128,0.18), 0 0 18px rgba(74,222,128,0.24); }
+  .team-opts-grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: grid;
+    gap: clamp(6px, 0.9vh, 10px);
+    touch-action: manipulation;
+  }
+  .team-opts-grid .gem-btn {
+    min-height: 0 !important;
+    height: 100%;
+    padding: clamp(6px, 1.1vh, 14px) clamp(8px, 1.1vw, 14px) !important;
+    touch-action: manipulation;
+  }
+  .team-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 12px;
+    border-radius: inherit;
+    backdrop-filter: blur(8px);
+    background: rgba(5, 16, 18, 0.88);
+    animation: popIn 0.25s cubic-bezier(.2,.9,.2,1.15) both;
+  }
+  .team-fogged .team-opts-grid {
+    filter: blur(8px);
+    transition: filter 0.3s ease;
+    pointer-events: none;
+  }
+
+  /* ===== V4 PURE CSS & SVG JUICE UPGRADES ===== */
+  /* 1. Tap Shockwave Ripple */
+  .tap-ripple {
+    position: absolute;
+    border-radius: 9999px;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0);
+    background: radial-gradient(circle, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0.18) 55%, transparent 72%);
+    border: 2px solid rgba(255,255,255,0.7);
+    animation: rippleBurst 0.52s cubic-bezier(.16,.84,.44,1) forwards;
+    z-index: 5;
+  }
+  @keyframes rippleBurst {
+    to { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+  }
+
+  /* 2. Live #1 Leader Crown & Pulsing Gold Edge */
+  .leader-glow {
+    box-shadow: 0 0 0 2px #fde047, 0 0 24px rgba(250,204,21,0.52), inset 0 0 22px rgba(250,204,21,0.14) !important;
+  }
+  .leader-crown-bob {
+    display: inline-block;
+    animation: crownBob 1.6s ease-in-out infinite;
+    filter: drop-shadow(0 0 6px rgba(250,204,21,0.9));
+  }
+  @keyframes crownBob {
+    0%, 100% { transform: translateY(0) rotate(-6deg); }
+    50%      { transform: translateY(-4px) rotate(6deg); }
+  }
+
+  /* 3. Tiered Streak Flame Auras */
+  .streak-tier-2 {
+    box-shadow: 0 0 0 2.5px #4ade80, 0 0 14px rgba(74,222,128,0.75);
+  }
+  .streak-tier-3 {
+    box-shadow: 0 0 0 3px #fb923c, 0 0 18px rgba(255,90,38,0.88), 0 0 30px rgba(250,204,21,0.55);
+    animation: fireFlicker 0.85s ease-in-out infinite alternate;
+  }
+  .streak-tier-5 {
+    box-shadow: 0 0 0 3.5px #e879f9, 0 0 22px rgba(232,121,249,0.95), 0 0 36px rgba(253,224,71,0.85);
+    animation: cosmicPulse 0.65s ease-in-out infinite alternate;
+  }
+  @keyframes fireFlicker {
+    from { box-shadow: 0 0 0 2.5px #f97316, 0 0 14px rgba(255,90,38,0.7); }
+    to   { box-shadow: 0 0 0 3.5px #fde047, 0 0 26px rgba(255,90,38,1); }
+  }
+  @keyframes cosmicPulse {
+    from { box-shadow: 0 0 0 3px #a855f7, 0 0 18px rgba(168,85,247,0.85); }
+    to   { box-shadow: 0 0 0 4px #fef08a, 0 0 34px rgba(232,121,249,1); }
+  }
+
+  /* 4. Critical Hit Diagonal SVG Energy Slash */
+  #crit-slash-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 82;
+    opacity: 0;
+  }
+  #crit-slash-overlay.slash-active {
+    animation: slashFlash 0.55s ease-out forwards;
+  }
+  @keyframes slashFlash {
+    0%   { opacity: 0; transform: scale(0.85) rotate(-6deg); }
+    20%  { opacity: 1; transform: scale(1.02) rotate(0deg); }
+    100% { opacity: 0; transform: scale(1.12) rotate(3deg); }
+  }
+
+  /* 5. Drifting Background Sigil Rings */
+  .sigil-drift {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0.11;
+    animation: sigilSpin 32s linear infinite;
+  }
+  .sigil-drift.reverse { animation-direction: reverse; animation-duration: 42s; }
+  @keyframes sigilSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* 6. Periodic Metallic Glint Sweep on Podium Blocks */
+  .podium-1, .podium-2, .podium-3 {
+    position: relative;
+    overflow: hidden;
+  }
+  .podium-1::after, .podium-2::after, .podium-3::after {
+    content: "";
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: -60%;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.48), transparent);
+    transform: skewX(-24deg);
+    animation: podiumGlint 4.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .podium-2::after { animation-delay: 0.9s; }
+  .podium-3::after { animation-delay: 1.8s; }
+  @keyframes podiumGlint {
+    0%, 60% { left: -65%; }
+    100%    { left: 145%; }
+  }
+
+  /* 7. Dual SVG Starburst Fireworks behind Podium */
+  .fw-burst {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    pointer-events: none;
+    opacity: 0;
+    animation: fwPop 2.4s ease-out infinite;
+    z-index: 2;
+  }
+  .fw-burst.right { animation-delay: 1.15s; }
+  @keyframes fwPop {
+    0%   { transform: scale(0.2); opacity: 0; }
+    20%  { transform: scale(0.95); opacity: 0.95; }
+    55%  { transform: scale(1.25); opacity: 0.7; }
+    85%, 100% { transform: scale(1.45); opacity: 0; }
+  }
+</style>
+
+
+
+
+
+</head>
+<body>
+<div id="arena-stadium-bg">
+  <div class="spotlight-sweep left"></div>
+  <div class="spotlight-sweep right"></div>
+  <svg class="sigil-drift" style="top:10%;left:6%;width:180px;height:180px;" viewBox="0 0 120 120" fill="none">
+    <circle cx="60" cy="60" r="52" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="8 6"/>
+    <polygon points="60,12 102,84 18,84" stroke="#fde047" stroke-width="1.2"/>
+    <circle cx="60" cy="60" r="24" stroke="#38bdf8" stroke-width="1.2"/>
+  </svg>
+  <svg class="sigil-drift reverse" style="top:14%;right:5%;width:210px;height:210px;" viewBox="0 0 120 120" fill="none">
+    <circle cx="60" cy="60" r="54" stroke="#e879f9" stroke-width="1.5" stroke-dasharray="10 7"/>
+    <rect x="28" y="28" width="64" height="64" stroke="#38bdf8" stroke-width="1.2" transform="rotate(45 60 60)"/>
+    <circle cx="60" cy="60" r="18" stroke="#fde047" stroke-width="1.5"/>
+  </svg>
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" class="absolute inset-0 w-full h-full opacity-55" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="floorGlow" cx="50%" cy="100%" r="72%">
+        <stop offset="0%" stop-color="#10b981" stop-opacity="0.45"/>
+        <stop offset="45%" stop-color="#047857" stop-opacity="0.16"/>
+        <stop offset="100%" stop-color="#020608" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="rockShade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#064e3b" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#020608" stop-opacity="0.92"/>
+      </linearGradient>
+    </defs>
+    <!-- Distant arena cliffs / silhouettes -->
+    <polygon points="0,900 0,610 110,540 230,620 340,565 440,680 0,900" fill="url(#rockShade)"/>
+    <polygon points="1440,900 1440,590 1320,520 1200,615 1090,560 990,690 1440,900" fill="url(#rockShade)"/>
+    <!-- Perspective glowing arena floor -->
+    <ellipse cx="720" cy="870" rx="760" ry="215" fill="url(#floorGlow)"/>
+    <ellipse cx="720" cy="875" rx="600" ry="155" fill="none" stroke="#34d399" stroke-opacity="0.24" stroke-width="2"/>
+    <ellipse cx="720" cy="875" rx="400" ry="102" fill="none" stroke="#fde047" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="14 10"/>
+    <ellipse cx="720" cy="875" rx="190" ry="48" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="2.5"/>
+    <!-- Subtle radial energy lines -->
+    <line x1="720" y1="875" x2="120" y2="690" stroke="#34d399" stroke-opacity="0.12" stroke-width="2"/>
+    <line x1="720" y1="875" x2="1320" y2="690" stroke="#34d399" stroke-opacity="0.12" stroke-width="2"/>
+    <line x1="720" y1="875" x2="400" y2="650" stroke="#34d399" stroke-opacity="0.12" stroke-width="1.5"/>
+    <line x1="720" y1="875" x2="1040" y2="650" stroke="#34d399" stroke-opacity="0.12" stroke-width="1.5"/>
+    <!-- Floating elemental crystal shards -->
+    <polygon points="155,340 172,300 189,340 172,368" fill="#10b981" fill-opacity="0.22" stroke="#6ee7b7" stroke-opacity="0.45" stroke-width="1.5"/>
+    <polygon points="1265,300 1286,250 1307,300 1286,336" fill="#8b5cf6" fill-opacity="0.22" stroke="#d8b4fe" stroke-opacity="0.45" stroke-width="1.5"/>
+    <polygon points="240,180 250,152 260,180 250,198" fill="#facc15" fill-opacity="0.2" stroke="#fef08a" stroke-opacity="0.4" stroke-width="1"/>
+    <polygon points="1180,190 1192,162 1204,190 1192,208" fill="#38bdf8" fill-opacity="0.22" stroke="#bae6fd" stroke-opacity="0.4" stroke-width="1"/>
+  </svg>
+</div>
+<svg id="lightning-bolts-svg" viewBox="0 0 1440 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M50,0 L95,190 L55,210 L125,430 L78,450 L150,700" fill="none" stroke="#fde047" stroke-width="5" stroke-linejoin="round" style="filter:drop-shadow(0 0 12px #facc15)"/>
+  <path d="M95,190 L145,270 L120,300" fill="none" stroke="#fef9c3" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M1390,0 L1340,210 L1385,235 L1315,470 L1360,490 L1285,740" fill="none" stroke="#fde047" stroke-width="5" stroke-linejoin="round" style="filter:drop-shadow(0 0 12px #facc15)"/>
+  <path d="M1340,210 L1290,295 L1318,320" fill="none" stroke="#fef9c3" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>
+<div id="screen-wipe"></div>
+<div id="countdown-overlay" class="hidden"></div>
+<div id="audio-popover" class="hidden glass-panel rounded-2xl p-4 flex flex-col gap-3 pop-in">
+  <div class="flex items-center justify-between">
+    <span class="font-game font-bold text-sm text-yellow-200">🎵 Arena Audio Mixer</span>
+    <button id="btn-close-audio-pop" class="text-xs text-emerald-300 hover:text-white bg-transparent border-0 cursor-pointer font-bold">✕</button>
+  </div>
+  <label class="text-xs text-emerald-100 flex flex-col gap-1">
+    <span class="flex justify-between font-bold"><span>Music (BGM)</span><span id="bgm-vol-val">70%</span></span>
+    <input id="slider-bgm-vol" type="range" min="0" max="100" value="70" class="accent-emerald-400 cursor-pointer" />
+  </label>
+  <label class="text-xs text-emerald-100 flex flex-col gap-1">
+    <span class="flex justify-between font-bold"><span>Sound Effects (SFX)</span><span id="sfx-vol-val">90%</span></span>
+    <input id="slider-sfx-vol" type="range" min="0" max="100" value="90" class="accent-yellow-400 cursor-pointer" />
+  </label>
+  <button id="btn-audio-mute-all" class="gem-btn gem-obsidian py-2 text-xs">Mute / Unmute All</button>
+</div>
+
+<div id="particles"></div>
+<div id="lightning-flash" class="lightning-flash"></div>
+<svg id="crit-slash-overlay" viewBox="0 0 1200 700" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="slashGrad" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff5a26" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#fde047" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M80,620 Q580,290 1120,90 Q610,330 80,620 Z" fill="url(#slashGrad)" style="filter:drop-shadow(0 0 18px #fde047)"/>
+  <path d="M220,120 Q600,320 980,580 Q610,360 220,120 Z" fill="url(#slashGrad)" opacity="0.6" style="filter:drop-shadow(0 0 14px #38bdf8)"/>
+</svg>
+<canvas id="confetti-canvas"></canvas>
+<div id="toast-root" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none px-3 w-full max-w-md"></div>
+
+<!-- Top Compact Header -->
+<header class="relative z-20 w-full px-3 sm:px-5 pt-3 pb-1 flex items-center justify-between gap-2 max-w-7xl mx-auto">
+  <button id="btn-home-logo" class="invisible pointer-events-none flex items-center gap-2.5 text-left group cursor-pointer bg-transparent border-0 p-0">
+    <div id="header-crest" class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 drop-shadow-[0_0_12px_rgba(16,185,129,0.65)] group-hover:scale-105 transition"></div>
+    <div class="leading-tight">
+      <div class="font-game font-bold text-base sm:text-lg text-emerald-100 flex items-center gap-2">
+        <span>Elemental Beast Arena</span>
+      </div>
+      <div class="text-[11px] sm:text-xs text-emerald-300/80 font-medium">Created by Teacher Mikee</div>
+    </div>
+  </button>
+
+  <div class="flex items-center gap-2 shrink-0">
+    <span id="conn-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-400/35 text-emerald-200">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span id="conn-badge-text">Local Demo Mode</span>
+    </span>
+    <button id="btn-fullscreen-toggle" class="gem-btn gem-obsidian px-2.5 py-1.5 text-xs sm:text-sm flex items-center gap-1" title="Toggle Fullscreen">
+      <span>⛶</span><span class="hidden md:inline">Full</span>
+    </button>
+    <button id="btn-audio-toggle" class="gem-btn gem-obsidian px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1.5" title="Toggle SFX & Music">
+      <span id="audio-icon">🔊</span>
+      <span class="hidden sm:inline" id="audio-label">SFX On</span>
+    </button>
+    <button id="btn-nav-home" class="hidden gem-btn gem-leaf px-3 py-1.5 text-xs sm:text-sm">Home</button>
+  </div>
+</header>
+
+<!-- Main Responsive Stage -->
+<main id="arena-frame" class="relative z-10 w-full max-w-7xl mx-auto px-3 sm:px-5 py-3 sm:py-4 min-h-[calc(100vh-76px)] flex flex-col">
+
+  <!-- ==================== VIEW 1: HOME HUB ==================== -->
+  <section id="view-home" class="flex-1 min-h-0 flex flex-col justify-center items-center py-1">
+    <div class="w-full max-w-6xl text-center flex flex-col items-center justify-center">
+      <!-- Floating Upgraded Hero Crest with Orbiting 5-Element Halo Ring -->
+      <div class="hero-orbit-wrap">
+        <div class="hero-orbit-ring-inner"></div>
+        <div class="hero-orbit-ring">
+          <span class="orbit-orb orbit-fire" title="Fire"></span>
+          <span class="orbit-orb orbit-water" title="Water"></span>
+          <span class="orbit-orb orbit-bolt" title="Bolt"></span>
+          <span class="orbit-orb orbit-leaf" title="Leaf"></span>
+          <span class="orbit-orb orbit-cosmic" title="Cosmic"></span>
+        </div>
+        <div class="float-slow hero-crest-glow relative z-10" style="width:clamp(84px,20vh,158px);height:clamp(84px,20vh,158px);" id="hero-crest"></div>
+      </div>
+
+      <h1 class="hero-title-3d px-2">Elemental Beast Arena</h1>
+      <p class="text-[clamp(0.95rem,2.4vw,1.5rem)] text-emerald-100/95 font-bold max-w-3xl mx-auto leading-snug drop-shadow">
+        Choose Your Element. Unleash Your Mind. Claim the Crown.
+      </p>
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/45 border border-yellow-300/45 text-xs sm:text-sm text-yellow-200 font-bold shadow-[0_0_16px_rgba(250,204,21,0.25)]">
+        <span>⚡</span> Created by Teacher Mikee
+      </div>
+
+      <!-- 4 Compact Entry Buttons in 1 Horizontal Row -->
+      <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-4xl mx-auto pt-1">
+        <button id="go-host" class="gem-btn gem-leaf px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
+          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🏟️</span><span>Host Arena</span>
+        </button>
+        <button id="go-student" class="gem-btn gem-water px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
+          <span class="gem-sweep"></span><span class="text-base sm:text-lg">🐾</span><span>Join Student</span>
+        </button>
+        <button id="go-remote" class="gem-btn gem-fire px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
+          <span class="gem-sweep"></span><span class="text-base sm:text-lg">📱</span><span>Remote</span>
+        </button>
+        <button id="go-studio" class="gem-btn gem-cosmic px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
+          <span class="gem-sweep"></span><span class="text-base sm:text-lg">📚</span><span>Quiz Studio</span>
+        </button>
+      </div>
+
+      <!-- Active Quiz Pill -->
+      <div class="w-full glass-panel rounded-2xl px-4 py-2 max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shrink-0">
+        <div class="flex items-center gap-2 text-emerald-100">
+          <span class="px-2 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/40 font-bold text-emerald-200">Active Quiz</span>
+          <span id="home-quiz-title" class="font-bold">Elementary Science &amp; English Clash</span>
+          <span class="text-emerald-300/80">(<span id="home-quiz-count">6</span> Qs)</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="btn-home-local-modes" class="gem-btn gem-bolt px-3 py-1 text-xs font-bold">⚔️ Solo / Team Mode</button>
+          <button id="btn-home-quick-edit" class="text-sky-300 hover:text-sky-200 font-semibold underline cursor-pointer bg-transparent border-0">Edit Quiz →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: HOST SMARTBOARD ==================== -->
+  <section id="view-host" class="hidden flex-1 flex flex-col gap-3">
+    <!-- HOST SUB-VIEW: LOBBY (QR LEFT | PLAYERS RIGHT, NO SCROLL) -->
+    <div id="host-lobby" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <!-- LEFT SIDE: QR Code + Game Code + Controls -->
+      <div class="lg:col-span-5 glass-panel rounded-3xl p-4 flex flex-col justify-between gap-2.5 min-h-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-1 rounded-full bg-yellow-400/20 border border-yellow-400/45 text-yellow-200 text-[11px] font-bold uppercase tracking-wider">Lobby Open</span>
+          <span class="text-[11px] text-emerald-300/90 font-semibold">PIN: <strong id="host-remote-pin" class="text-yellow-300 font-mono">1234</strong></span>
+        </div>
+
+        <div class="flex flex-col items-center text-center gap-1.5">
+          <div class="text-[11px] uppercase tracking-widest text-emerald-300/80 font-bold">Game Code</div>
+          <div id="host-room-code" class="font-game font-bold text-[clamp(2.1rem,4.5vw,3.4rem)] tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-yellow-400 select-all leading-none">------</div>
+          <div class="bg-white p-2.5 rounded-2xl shadow-[0_0_26px_rgba(16,185,129,0.45)] qr-box my-1" style="width:clamp(120px,22vh,196px);" id="student-qr-box"></div>
+          <div class="text-[11px] font-bold text-emerald-200 uppercase tracking-wider">Scan QR to Join Arena</div>
+          <div class="text-[10px] text-emerald-300/70 truncate max-w-full" id="student-join-hint">Local preview: use "Join as Student" or open a 2nd tab</div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-host-start" class="gem-btn gem-leaf py-2.5 text-sm sm:text-base col-span-2">🚀 Start Battle</button>
+            <button id="btn-host-add-bots" class="gem-btn gem-water py-2 text-xs sm:text-sm">+ Demo Class (8)</button>
+            <button id="btn-host-remote-qr" class="gem-btn gem-fire py-2 text-xs sm:text-sm">📱 Remote QR</button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-200/90 bg-black/25 rounded-xl px-2.5 py-1.5">
+            <label class="flex items-center gap-1 cursor-pointer">
+              <span class="font-bold">Time/Q:</span>
+              <input id="host-default-time" type="number" min="5" max="120" value="20" class="arena-input !w-12 !py-0.5 !px-1 text-center text-xs font-bold" />
+              <span>s</span>
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input id="host-lightning-toggle" type="checkbox" checked class="accent-yellow-400 w-3.5 h-3.5" />
+              <span>⚡ Final 2</span>
+            </label>
+            <button id="btn-host-new-code" class="text-sky-300 hover:text-white font-bold bg-transparent border-0 cursor-pointer">↻ New</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE: Players Grid + Loaded Quiz Pill -->
+      <div class="lg:col-span-7 glass-panel rounded-3xl p-4 flex flex-col gap-2.5 min-h-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <h2 class="font-game font-bold text-lg sm:text-xl text-emerald-100 flex items-center gap-2">
+            <span>⚔️ Challengers Ready</span>
+            <span id="host-player-count" class="px-2.5 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-400/50 text-sm text-yellow-200">0</span>
+          </h2>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-purple-200 font-semibold hidden sm:inline"><span id="host-quiz-title">Elementary Science &amp; English Clash</span> (<span id="host-quiz-count">6</span> Qs)</span>
+            <button id="btn-host-open-studio" class="gem-btn gem-cosmic px-2.5 py-1 text-[11px]">Edit Quiz</button>
+            <button id="btn-host-clear-players" class="text-xs text-rose-300 hover:text-rose-200 font-semibold cursor-pointer bg-transparent border-0">Clear</button>
+          </div>
+        </div>
+        <div id="host-lobby-players-wrap" class="flex-1 min-h-0">
+          <div id="host-players-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOST SUB-VIEW: ACTIVE QUESTION / LEARNING TIME -->
+    <div id="host-play" class="hidden flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+      <!-- Top HUD Bar -->
+      <div class="glass-panel rounded-2xl px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-3">
+          <span id="host-q-badge" class="px-3 py-1 rounded-xl bg-emerald-500/25 border border-emerald-400/45 font-game font-bold text-sm sm:text-base text-emerald-100">Q1 / 6</span>
+          <span id="host-lightning-badge" class="hidden px-3 py-1 rounded-xl bg-yellow-400/25 border border-yellow-300 text-yellow-200 font-game font-bold text-xs sm:text-sm animate-pulse">⚡ LIGHTNING 2× POINTS!</span>
+          <span id="host-paused-badge" class="hidden px-3 py-1 rounded-xl bg-rose-500/30 border border-rose-400 text-rose-100 font-game font-bold text-xs sm:text-sm">⏸ PAUSED</span>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="text-center">
+            <div class="text-[10px] uppercase tracking-wider text-emerald-300/80 font-bold">Answered</div>
+            <div id="host-answered-count" class="font-game font-bold text-lg sm:text-xl text-sky-300 leading-none">0 / 0</div>
+          </div>
+          <div class="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center" id="host-timer-ring">
+            <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="27" fill="rgba(0,0,0,0.55)" stroke="rgba(255,255,255,0.12)" stroke-width="6"/>
+              <circle id="host-timer-arc" cx="32" cy="32" r="27" fill="none" stroke="#4ade80" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.35s linear, stroke 0.25s ease;"/>
+            </svg>
+            <span id="host-timer-text" class="relative z-10 font-game font-bold text-xl sm:text-2xl text-white drop-shadow">20</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-2 rounded-full bg-black/45 overflow-hidden border border-white/10 shrink-0">
+        <div id="host-timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-yellow-300 to-orange-500 transition-all duration-300" style="width:100%"></div>
+      </div>
+
+      <!-- Main Stage: Question + Live Mini Leaderboard -->
+      <div id="host-play-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+        <div class="lg:col-span-8 glass-panel rounded-3xl p-3 sm:p-4 flex flex-col gap-2.5 min-h-0 overflow-hidden">
+          <div class="text-center">
+            <div id="host-q-type-label" class="text-xs uppercase tracking-widest text-emerald-300 font-bold mb-1">Multiple Choice</div>
+            <h2 id="host-q-text" class="font-quiz text-[clamp(1.15rem,2.7vw,2.2rem)] text-white leading-snug">Loading Question...</h2>
+            <div id="host-q-img-wrap" class="hidden mt-3 flex justify-center">
+              <img id="host-q-img" class="max-h-48 sm:max-h-60 rounded-2xl border-2 border-emerald-400/40 shadow-lg object-contain bg-black/30" alt="Question visual" />
+            </div>
+          </div>
+
+          <!-- Options / Vote Bars -->
+          <div id="host-options-area" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+          <!-- Learning Time Callout -->
+          <div id="host-learning-box" class="hidden rounded-2xl bg-emerald-950/90 border border-emerald-400/45 p-3.5 text-sm text-emerald-100">
+            <div class="font-game font-bold text-yellow-300 flex items-center gap-2 mb-1">
+              <span>💡 Learning Time</span>
+            </div>
+            <div id="host-learning-text"></div>
+          </div>
+
+          <!-- Teacher Controls -->
+          <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2 pt-2 border-t border-white/10 shrink-0">
+            <div class="flex flex-wrap gap-2 justify-center">
+              <button id="btn-host-pause" class="gem-btn gem-bolt px-4 py-2 text-xs sm:text-sm">⏸ Pause</button>
+              <button id="btn-host-learning" class="gem-btn gem-water px-4 py-2 text-xs sm:text-sm">💡 Reveal / Learn</button>
+              <button id="btn-host-next" class="gem-btn gem-leaf px-5 py-2 text-xs sm:text-sm">Next Question →</button>
+            </div>
+            <div class="flex gap-2">
+              <button id="btn-host-remote-qr2" class="gem-btn gem-obsidian px-3 py-2 text-xs">📱 Remote</button>
+              <button id="btn-host-end" class="gem-btn gem-fire px-4 py-2 text-xs sm:text-sm">🏁 End Game</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Leaderboard Column -->
+        <div class="lg:col-span-4 glass-panel rounded-3xl p-3 flex flex-col min-h-0 overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-game font-bold text-base sm:text-lg text-yellow-200">🏆 Live Rankings</h3>
+            <span class="text-[11px] text-emerald-300/80">Top 8</span>
+          </div>
+          <div id="host-live-lb" class="flex flex-col gap-2 flex-1 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOST SUB-VIEW: FINAL PODIUM & SCOREBOARD -->
+    <div id="host-end" class="hidden flex-1 flex flex-col gap-4">
+      <div class="glass-panel rounded-3xl p-5 sm:p-6 text-center">
+        <div class="text-xs uppercase tracking-widest text-yellow-300 font-bold">Battle Complete • Created by Teacher Mikee</div>
+        <h2 class="font-game font-bold text-3xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-yellow-400 mt-1">Champion Podium</h2>
+        <div class="relative mt-6 max-w-2xl mx-auto">
+          <div class="sunburst-rays"></div><svg class="fw-burst" style="left:-24px;top:6px;" viewBox="0 0 100 100">
+  <g stroke="#fde047" stroke-width="3" stroke-linecap="round">
+    <line x1="50" y1="50" x2="50" y2="8"/><line x1="50" y1="50" x2="50" y2="92"/>
+    <line x1="50" y1="50" x2="8" y2="50"/><line x1="50" y1="50" x2="92" y2="50"/>
+    <line x1="50" y1="50" x2="20" y2="20"/><line x1="50" y1="50" x2="80" y2="80"/>
+    <line x1="50" y1="50" x2="80" y2="20"/><line x1="50" y1="50" x2="20" y2="80"/>
+  </g>
+  <circle cx="50" cy="50" r="8" fill="#ffffff"/>
+</svg><svg class="fw-burst right" style="right:-24px;top:14px;" viewBox="0 0 100 100">
+  <g stroke="#e879f9" stroke-width="3" stroke-linecap="round">
+    <line x1="50" y1="50" x2="50" y2="8"/><line x1="50" y1="50" x2="50" y2="92"/>
+    <line x1="50" y1="50" x2="8" y2="50"/><line x1="50" y1="50" x2="92" y2="50"/>
+    <line x1="50" y1="50" x2="20" y2="20"/><line x1="50" y1="50" x2="80" y2="80"/>
+    <line x1="50" y1="50" x2="80" y2="20"/><line x1="50" y1="50" x2="20" y2="80"/>
+  </g>
+  <circle cx="50" cy="50" r="8" fill="#38bdf8"/>
+</svg>
+          <div id="podium-stage" class="relative z-10 grid grid-cols-3 gap-2 sm:gap-5 items-end"></div>
+        </div>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button id="btn-export-scores" class="gem-btn gem-bolt px-5 py-2.5 text-sm sm:text-base">📥 Export Scores (CSV / Excel)</button>
+          <button id="btn-play-again" class="gem-btn gem-leaf px-5 py-2.5 text-sm sm:text-base">↻ Play Again</button>
+          <button id="btn-end-to-lobby" class="gem-btn gem-water px-5 py-2.5 text-sm sm:text-base">Back to Lobby</button>
+        </div>
+      </div>
+
+      <!-- Full Score Table -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-5 overflow-x-auto">
+        <h3 class="font-game font-bold text-lg text-emerald-100 mb-3">📋 Full Class Score Record</h3>
+        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[520px]">
+          <thead>
+            <tr class="border-b border-emerald-400/30 text-emerald-300 uppercase text-[11px] tracking-wider">
+              <th class="py-2 px-3">Rank</th>
+              <th class="py-2 px-3">Challenger</th>
+              <th class="py-2 px-3">Beast</th>
+              <th class="py-2 px-3 text-center">Correct</th>
+              <th class="py-2 px-3 text-center">Wrong</th>
+              <th class="py-2 px-3 text-center">Accuracy</th>
+              <th class="py-2 px-3 text-right">Total Score</th>
+            </tr>
+          </thead>
+          <tbody id="host-final-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: STUDENT JOIN & PLAY ==================== -->
+  <section id="view-student" class="hidden flex-1 flex flex-col justify-center items-center py-2">
+    <!-- Join Card -->
+    <div id="student-join-card" class="glass-panel rounded-3xl p-5 sm:p-7 w-full max-w-xl">
+      <div class="text-center mb-4">
+        <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">Enter the Arena</div>
+        <h2 class="font-game font-bold text-2xl sm:text-3xl text-white">Choose Your Beast!</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <div>
+          <label class="block text-xs font-bold text-emerald-200 mb-1">Game Code</label>
+          <input id="stu-code-input" class="arena-input font-mono font-bold uppercase tracking-widest text-center text-lg" placeholder="ABC123" maxlength="8" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-emerald-200 mb-1">Seat # or English Name</label>
+          <input id="stu-name-input" class="arena-input font-bold text-center text-lg" placeholder="e.g. 07 Emma" maxlength="20" />
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <div class="text-xs font-bold text-emerald-200 mb-2">Pick Your Elemental Beast Avatar</div>
+        <div id="stu-avatar-grid" class="grid grid-cols-4 gap-2 sm:gap-2.5"></div>
+      </div>
+
+      <button id="btn-stu-join" class="gem-btn gem-leaf w-full py-3.5 text-lg">⚔️ Join Arena!</button>
+      <div class="mt-2.5 text-center text-[11px] text-emerald-300/75">
+        Tip: In Local Demo Mode, open Host Smartboard in another tab or test right on this device!
+      </div>
+    </div>
+
+    <!-- Student Waiting Lobby -->
+    <div id="student-wait-card" class="hidden glass-panel rounded-3xl p-6 w-full max-w-md text-center">
+      <div id="stu-wait-avatar" class="w-24 h-24 mx-auto float-slow mb-3"></div>
+      <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold">You're In!</div>
+      <h2 id="stu-wait-name" class="font-game font-bold text-2xl sm:text-3xl text-yellow-200 mt-1"></h2>
+      <p class="text-sm text-emerald-100/85 mt-2">Watch the Smartboard! The battle begins when Teacher Mikee presses Start.</p>
+      <div class="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/35 border border-emerald-400/35 text-xs font-bold text-emerald-200">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Room <span id="stu-wait-room"></span>
+      </div>
+      <div class="mt-5">
+        <button id="btn-stu-leave" class="gem-btn gem-obsidian px-4 py-2 text-xs">Leave Room</button>
+      </div>
+    </div>
+
+    <!-- Student Active Answer Screen -->
+    <div id="student-play-card" class="hidden w-full max-w-2xl flex flex-col gap-3">
+      <!-- HUD -->
+      <div id="stu-hud-bar" class="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 transition-all duration-300">
+        <div class="flex items-center gap-2.5">
+          <div id="stu-hud-avatar" class="w-10 h-10 shrink-0"></div>
+          <div class="leading-tight">
+            <div id="stu-hud-name" class="font-game font-bold text-sm sm:text-base text-white"></div>
+            <div class="text-[11px] text-yellow-300 font-bold">🔥 Streak: <span id="stu-hud-streak">0</span></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <div class="text-[10px] text-emerald-300/80 uppercase font-bold">Points</div>
+            <div id="stu-hud-score" class="font-game font-bold text-lg text-yellow-200 leading-none">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-full bg-black/50 border-2 border-emerald-400 flex items-center justify-center">
+            <span id="stu-timer-text" class="font-game font-bold text-lg">20</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Power-Ups Row -->
+      <div class="grid grid-cols-4 gap-2" id="stu-powerup-bar">
+        <button data-pu="fire" class="gem-btn gem-fire py-2 px-1 text-[10px] sm:text-xs flex flex-col items-center">
+          <span>🔥 2× Surge</span>
+          <span class="opacity-85 font-sans text-[10px]" id="pu-cnt-fire">x1</span>
+        </button>
+        <button data-pu="water" class="gem-btn gem-water py-2 px-1 text-[10px] sm:text-xs flex flex-col items-center">
+          <span>💧 Shield</span>
+          <span class="opacity-85 font-sans text-[10px]" id="pu-cnt-water">x1</span>
+        </button>
+        <button data-pu="bolt" class="gem-btn gem-bolt py-2 px-1 text-[10px] sm:text-xs flex flex-col items-center">
+          <span>⚡ 50/50</span>
+          <span class="opacity-85 font-sans text-[10px]" id="pu-cnt-bolt">x1</span>
+        </button>
+        <button data-pu="leaf" class="gem-btn gem-leaf py-2 px-1 text-[10px] sm:text-xs flex flex-col items-center">
+          <span>🍃 +5s</span>
+          <span class="opacity-85 font-sans text-[10px]" id="pu-cnt-leaf">x1</span>
+        </button>
+      </div>
+
+      <!-- Question Preview (Handy on Mobile) -->
+      <div class="glass-panel rounded-2xl p-4 text-center">
+        <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1" id="stu-q-label">Question 1</div>
+        <div id="stu-q-text" class="font-quiz text-[clamp(1rem,3vw,1.5rem)] text-white leading-snug"></div>
+        <div id="stu-q-img-wrap" class="hidden mt-2 flex justify-center">
+          <img id="stu-q-img" class="max-h-36 rounded-xl object-contain" alt="" />
+        </div>
+      </div>
+
+      <!-- Answer Pad -->
+      <div id="stu-answer-pad" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <!-- Submitted / Feedback Status -->
+      <div id="stu-status-banner" class="hidden glass-panel rounded-2xl p-5 text-center">
+        <div id="stu-status-icon" class="text-5xl mb-1">⚡</div>
+        <div id="stu-status-title" class="font-game font-bold text-2xl text-yellow-200">Answer Locked!</div>
+        <div id="stu-status-sub" class="text-sm text-emerald-100/90 mt-1">Watch the smartboard for results.</div>
+      </div>
+    </div>
+
+    <!-- Student End Card -->
+    <div id="student-end-card" class="hidden relative overflow-hidden glass-panel rounded-3xl p-6 w-full max-w-md text-center">
+      <svg class="fw-burst" style="left:-14px;top:6px;" viewBox="0 0 100 100">
+        <g stroke="#fde047" stroke-width="3" stroke-linecap="round">
+          <line x1="50" y1="50" x2="50" y2="8"/><line x1="50" y1="50" x2="50" y2="92"/>
+          <line x1="50" y1="50" x2="8" y2="50"/><line x1="50" y1="50" x2="92" y2="50"/>
+          <line x1="50" y1="50" x2="20" y2="20"/><line x1="50" y1="50" x2="80" y2="80"/>
+          <line x1="50" y1="50" x2="80" y2="20"/><line x1="50" y1="50" x2="20" y2="80"/>
+        </g><circle cx="50" cy="50" r="8" fill="#fff"/>
+      </svg>
+      <svg class="fw-burst right" style="right:-14px;top:14px;" viewBox="0 0 100 100">
+        <g stroke="#e879f9" stroke-width="3" stroke-linecap="round">
+          <line x1="50" y1="50" x2="50" y2="8"/><line x1="50" y1="50" x2="50" y2="92"/>
+          <line x1="50" y1="50" x2="8" y2="50"/><line x1="50" y1="50" x2="92" y2="50"/>
+          <line x1="50" y1="50" x2="20" y2="20"/><line x1="50" y1="50" x2="80" y2="80"/>
+          <line x1="50" y1="50" x2="80" y2="20"/><line x1="50" y1="50" x2="20" y2="80"/>
+        </g><circle cx="50" cy="50" r="8" fill="#38bdf8"/>
+      </svg>
+      <div id="stu-end-avatar" class="w-24 h-24 mx-auto mb-2 float-slow"></div>
+      <div class="text-xs uppercase tracking-widest text-yellow-300 font-bold">Battle Finished</div>
+      <h2 id="stu-end-rank" class="font-game font-bold text-4xl text-yellow-200 mt-1">#1</h2>
+      <div id="stu-end-name" class="font-game text-xl text-white"></div>
+      <div class="grid grid-cols-3 gap-2 mt-4">
+        <div class="rounded-xl bg-black/35 p-3">
+          <div class="text-[10px] text-emerald-300 uppercase font-bold">Correct</div>
+          <div id="stu-end-correct" class="font-game font-bold text-2xl text-emerald-400">0</div>
+        </div>
+        <div class="rounded-xl bg-black/35 p-3">
+          <div class="text-[10px] text-rose-300 uppercase font-bold">Wrong</div>
+          <div id="stu-end-wrong" class="font-game font-bold text-2xl text-rose-400">0</div>
+        </div>
+        <div class="rounded-xl bg-black/35 p-3">
+          <div class="text-[10px] text-yellow-300 uppercase font-bold">Points</div>
+          <div id="stu-end-score" class="font-game font-bold text-2xl text-yellow-300">0</div>
+        </div>
+      </div>
+      <button id="btn-stu-back-home" class="gem-btn gem-water w-full py-3 mt-5 text-base">Back to Hub</button>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: TEACHER PHONE REMOTE ==================== -->
+  <section id="view-remote" class="hidden flex-1 flex flex-col justify-center items-center py-2">
+    <div id="remote-login-card" class="glass-panel rounded-3xl p-6 w-full max-w-sm text-center">
+      <div class="text-4xl mb-2">📱</div>
+      <h2 class="font-game font-bold text-2xl text-white">Teacher Remote</h2>
+      <p class="text-xs text-emerald-200/85 mt-1 mb-4">Scan the Remote QR from the Smartboard or enter the Game Code &amp; PIN.</p>
+      <div class="flex flex-col gap-3 text-left">
+        <div>
+          <label class="text-xs font-bold text-emerald-200">Game Code</label>
+          <input id="rem-code-input" class="arena-input font-mono font-bold uppercase text-center tracking-widest mt-1" placeholder="ABC123" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-emerald-200">Teacher PIN (default: 1234)</label>
+          <input id="rem-pin-input" type="password" inputmode="numeric" class="arena-input font-mono font-bold text-center tracking-widest mt-1" value="1234" />
+        </div>
+        <button id="btn-rem-connect" class="gem-btn gem-fire py-3 text-base mt-1">🔗 Connect Remote</button>
+      </div>
+    </div>
+
+    <div id="remote-panel" class="hidden glass-panel rounded-3xl p-5 w-full max-w-md flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-orange-300 font-bold">Remote Connected</div>
+          <div class="font-game font-bold text-xl text-white">Room <span id="rem-room-label">------</span></div>
+        </div>
+        <span id="rem-phase-badge" class="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-200">Lobby</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-xl bg-black/35 p-2.5">
+          <div class="text-[10px] text-emerald-300 font-bold uppercase">Question</div>
+          <div id="rem-q-stat" class="font-game font-bold text-lg text-white">0/0</div>
+        </div>
+        <div class="rounded-xl bg-black/35 p-2.5">
+          <div class="text-[10px] text-sky-300 font-bold uppercase">Players</div>
+          <div id="rem-p-stat" class="font-game font-bold text-lg text-sky-300">0</div>
+        </div>
+        <div class="rounded-xl bg-black/35 p-2.5">
+          <div class="text-[10px] text-yellow-300 font-bold uppercase">Answered</div>
+          <div id="rem-a-stat" class="font-game font-bold text-lg text-yellow-300">0</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button id="rem-cmd-start" class="gem-btn gem-leaf py-4 text-base col-span-2">🚀 Start / Next Question</button>
+        <button id="rem-cmd-pause" class="gem-btn gem-bolt py-3.5 text-sm">⏸ Pause / Resume</button>
+        <button id="rem-cmd-learn" class="gem-btn gem-water py-3.5 text-sm">💡 Learning Time</button>
+        <button id="rem-cmd-time-minus" class="gem-btn gem-obsidian py-2.5 text-sm">-5 sec Timer</button>
+        <button id="rem-cmd-time-plus" class="gem-btn gem-obsidian py-2.5 text-sm">+5 sec Timer</button>
+        <button id="rem-cmd-mute" class="gem-btn gem-cosmic py-3 text-sm">🔇 Toggle Sound</button>
+        <button id="rem-cmd-end" class="gem-btn gem-fire py-3 text-sm">🏁 End Game</button>
+      </div>
+      <div class="text-[11px] text-center text-emerald-300/75">Commands sync live across browser tabs (Local Demo) or across devices (Supabase Live Mode).</div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 5: QUIZ STUDIO & SUPABASE SETUP ==================== -->
+  <section id="view-studio" class="hidden flex-1 flex flex-col gap-4">
+    <!-- Tabs -->
+    <div class="flex flex-wrap gap-2">
+      <button id="tab-quiz-editor" class="gem-btn gem-leaf px-4 py-2 text-xs sm:text-sm">📝 Quiz Builder &amp; Importer</button>
+      <button id="tab-supabase" class="gem-btn gem-cosmic px-4 py-2 text-xs sm:text-sm">☁️ Supabase &amp; GitHub Setup</button>
+    </div>
+
+    <!-- TAB A: QUIZ BUILDER & IMPORTER -->
+    <div id="panel-quiz-editor" class="flex flex-col gap-4">
+      <div class="glass-panel rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex-1 min-w-[200px]">
+            <label class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Quiz Title</label>
+            <input id="studio-quiz-title" class="arena-input font-game font-bold text-lg mt-1" value="Elementary Science & English Clash" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="gem-btn gem-water px-4 py-2.5 text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5">
+              <span>📂 Import File</span>
+              <input id="file-import-input" type="file" accept=".json,.csv,.txt,.xlsx,.xls,.docx,.pdf" class="hidden" />
+            </label>
+            <button id="btn-export-json" class="gem-btn gem-bolt px-4 py-2.5 text-xs sm:text-sm">💾 Export JSON</button>
+            <button id="btn-export-csv-quiz" class="gem-btn gem-obsidian px-4 py-2.5 text-xs sm:text-sm">📊 Export CSV</button>
+            <button id="btn-add-question" class="gem-btn gem-leaf px-4 py-2.5 text-xs sm:text-sm">+ Add Question</button>
+          </div>
+        </div>
+        <div class="text-xs text-emerald-200/80 bg-black/25 rounded-xl p-2.5 border border-white/10">
+          <strong>Auto-Importer supports:</strong> <strong>Excel (.xlsx/.csv)</strong>, <strong>Word (.docx)</strong>, <strong>PDF (.pdf)</strong>, <strong>JSON</strong>, and <strong>TXT</strong>.
+          Tip: You can also paste screenshots (<kbd class="px-1.5 py-0.5 rounded bg-white/15">Ctrl+V</kbd>) directly inside any question card!
+          For Excel/CSV, columns like <code>Question, Type, A, B, C, D, Answer, Time, Explanation</code> work best.
+        </div>
+      </div>
+
+      <div id="studio-questions-list" class="flex flex-col gap-3"></div>
+    </div>
+
+    <!-- TAB B: SUPABASE & GITHUB SETUP -->
+    <div id="panel-supabase" class="hidden flex-col gap-4">
+      <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+        <div>
+          <h2 class="font-game font-bold text-2xl text-yellow-200">☁️ Connect Supabase (Free Plan)</h2>
+          <p class="text-sm text-emerald-100/85 mt-1">
+            Right now the game works in <strong>Local Demo Mode</strong> (syncs automatically across tabs on the same PC).
+            When you're ready for students' phones and your phone remote over school Wi-Fi, paste your free Supabase credentials below.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-emerald-200">Supabase Project URL</label>
+            <input id="sb-url-input" class="arena-input mt-1 text-sm" placeholder="https://jbqqnugutsipzttgomzf.supabase.co" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-emerald-200">Supabase Anon Public Key</label>
+            <input id="sb-key-input" class="arena-input mt-1 text-sm" placeholder="eyJhbGciOiJIUzI1NiIs..." />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 items-center">
+          <button id="btn-sb-save" class="gem-btn gem-leaf px-5 py-2.5 text-sm">Save &amp; Enable Live Mode</button>
+          <button id="btn-sb-clear" class="gem-btn gem-obsidian px-4 py-2.5 text-sm">Use Local Demo Mode</button>
+          <span id="sb-status-text" class="text-xs text-emerald-300 font-semibold"></span>
+        </div>
+
+        <div class="border-t border-white/10 pt-4">
+          <div class="flex items-center justify-between mb-2">
+            <div class="font-game font-bold text-base text-sky-300">1-Click Supabase SQL Setup Script</div>
+            <button id="btn-copy-sql" class="gem-btn gem-water px-3 py-1.5 text-xs">📋 Copy SQL</button>
+          </div>
+          <pre id="sb-sql-block" class="bg-black/55 border border-emerald-400/25 rounded-2xl p-3.5 text-[11px] sm:text-xs text-emerald-200 overflow-x-auto leading-relaxed font-mono">-- Run this once in Supabase → SQL Editor
+create table if not exists arena_rooms (
+  code text primary key,
+  pin text not null default '1234',
+  phase text not null default 'lobby',
+  q_index int not null default 0,
+  paused boolean not null default false,
+  timer_left int not null default 20,
+  lightning boolean not null default true,
+  quiz_json jsonb not null default '{}'::jsonb,
+  updated_at timestamptz default now()
+);
+
+create table if not exists arena_players (
+  id text primary key,
+  room_code text references arena_rooms(code) on delete cascade,
+  name text not null,
+  avatar_id text not null,
+  score int not null default 0,
+  correct int not null default 0,
+  wrong int not null default 0,
+  streak int not null default 0,
+  powerups jsonb not null default '{"fire":1,"water":1,"bolt":1,"leaf":1}'::jsonb,
+  joined_at timestamptz default now()
+);
+
+create table if not exists arena_answers (
+  id text primary key,
+  room_code text references arena_rooms(code) on delete cascade,
+  q_index int not null,
+  player_id text not null,
+  choice text not null,
+  is_correct boolean not null default false,
+  points_earned int not null default 0,
+  is_crit boolean not null default false,
+  created_at timestamptz default now()
+);
+
+alter publication supabase_realtime add table arena_rooms, arena_players, arena_answers;
+
+alter table arena_rooms enable row level security;
+alter table arena_players enable row level security;
+alter table arena_answers enable row level security;
+
+create policy "public_read_write_rooms" on arena_rooms for all using (true) with check (true);
+create policy "public_read_write_players" on arena_players for all using (true) with check (true);
+create policy "public_read_write_answers" on arena_answers for all using (true) with check (true);</pre>
+        </div>
+
+        <div class="border-t border-white/10 pt-4 text-xs sm:text-sm text-emerald-100/85 space-y-1.5">
+          <div class="font-game font-bold text-base text-yellow-200">🌐 Hosting on GitHub Pages (Safe for School PCs)</div>
+          <p>1. Rename this file to <code>index.html</code> and upload it to a free public GitHub repository.</p>
+          <p>2. Open <strong>Settings → Pages</strong> and select the <code>main</code> branch → <strong>Save</strong>.</p>
+          <p>3. Students can open the site in Chrome/Edge and click <strong>Install App</strong> (zero <code>.exe</code> installers, zero virus warnings!).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ==================== VIEW 6: SINGLE TOUCH & 2-4 TEAM SPLIT-SCREEN BATTLE ==================== -->
+  <section id="view-local-battle" class="hidden flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+    <!-- PLAY SUB-VIEW -->
+    <div id="local-play-stage" class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+      <!-- Compact Shared Question Header Bar -->
+      <div class="glass-panel rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="local-q-badge" class="px-2.5 py-1 rounded-xl bg-emerald-500/25 border border-emerald-400/45 font-game font-bold text-xs sm:text-sm text-emerald-100">Q1/6</span>
+          <span id="local-lightning-badge" class="hidden px-2 py-0.5 rounded-lg bg-yellow-400/25 border border-yellow-300 text-yellow-200 font-game font-bold text-[11px] animate-pulse">⚡ 2×</span>
+        </div>
+
+        <div class="flex-1 min-w-0 flex items-center justify-center gap-2 px-1">
+          <img id="local-q-img" class="hidden h-9 sm:h-11 rounded-lg border border-emerald-400/40 object-contain shrink-0" alt="" />
+          <div id="local-q-text" class="font-quiz text-center text-[clamp(0.9rem,2vw,1.45rem)] text-white leading-tight truncate sm:whitespace-normal">Question text</div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center">
+            <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="27" fill="rgba(0,0,0,0.55)" stroke="rgba(255,255,255,0.12)" stroke-width="6"/>
+              <circle id="local-timer-arc" cx="32" cy="32" r="27" fill="none" stroke="#4ade80" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.35s linear, stroke 0.25s ease;"/>
+            </svg>
+            <span id="local-timer-text" class="relative z-10 font-game font-bold text-base sm:text-lg text-white">20</span>
+          </div>
+          <button id="btn-local-pause" class="gem-btn gem-bolt px-2.5 py-1.5 text-xs" title="Pause">⏸</button>
+          <button id="btn-local-reveal" class="gem-btn gem-water px-2.5 py-1.5 text-xs" title="Reveal All">💡</button>
+          <button id="btn-local-next" class="gem-btn gem-leaf px-2.5 py-1.5 text-xs" title="Next Question">Next →</button>
+          <button id="btn-local-end" class="gem-btn gem-fire px-2.5 py-1.5 text-xs" title="End Battle">🏁</button>
+        </div>
+      </div>
+
+      <!-- Tug-of-War Energy Bar (2-Team Mode Only) -->
+      <div id="local-tug-bar" class="hidden w-full h-3 rounded-full bg-black/55 border border-white/15 overflow-hidden flex shrink-0">
+        <div id="local-tug-left" class="h-full bg-gradient-to-r from-orange-600 to-orange-400 transition-all duration-500" style="width:50%"></div>
+        <div id="local-tug-right" class="h-full bg-gradient-to-r from-sky-400 to-sky-600 transition-all duration-500" style="width:50%"></div>
+      </div>
+
+      <!-- Independent Split-Screen Team Lanes -->
+      <div id="local-teams-grid" class="flex-1 min-h-0 grid gap-2.5 overflow-hidden"></div>
+    </div>
+
+    <!-- LOCAL END PODIUM VIEW -->
+    <div id="local-end-view" class="hidden flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 justify-center">
+      <div class="glass-panel rounded-3xl p-5 sm:p-6 text-center max-w-4xl w-full mx-auto">
+        <div class="text-xs uppercase tracking-widest text-yellow-300 font-bold" id="local-end-subtitle">Local Battle Complete • Created by Teacher Mikee</div>
+        <h2 id="local-end-title" class="font-game font-bold text-3xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-yellow-400 mt-1">Champions!</h2>
+        <div class="relative mt-5 max-w-2xl mx-auto">
+          <div class="sunburst-rays"></div><svg class="fw-burst" style="left:-24px;top:6px;" viewBox="0 0 100 100">
+  <g stroke="#fde047" stroke-width="3" stroke-linecap="round">
+    <line x1="50" y1="50" x2="50" y2="8"/><line x1="50" y1="50" x2="50" y2="92"/>
+    <line x1="50" y1="50" x2="8" y2="50"/><line x1="50" y1="50" x2="92" y2="50"/>
+    <line x1="50" y1="50" x2="20" y2="20"/><line x1="50" y1="50" x2="80" y2="80"/>
+    <line x1="50" y1="50" x2="80" y2="20"/><line x1="50" y1="50" x2="20" y2="80"/>
+  </g>
+  <circle cx="50" cy="50" r="8" fill="#ffffff"/>
+</svg><svg class="fw-burst right" style="right:-24px;top:14px;" viewBox="0 0 100 100">
+  <g stroke="#e879f9" stroke-width="3" stroke-linecap="round">
+    <line x1="50" y1="50" x2="50" y2="8"/><line x1="50" y1="50" x2="50" y2="92"/>
+    <line x1="50" y1="50" x2="8" y2="50"/><line x1="50" y1="50" x2="92" y2="50"/>
+    <line x1="50" y1="50" x2="20" y2="20"/><line x1="50" y1="50" x2="80" y2="80"/>
+    <line x1="50" y1="50" x2="80" y2="20"/><line x1="50" y1="50" x2="20" y2="80"/>
+  </g>
+  <circle cx="50" cy="50" r="8" fill="#38bdf8"/>
+</svg>
+          <div id="local-podium-stage" class="relative z-10 grid grid-cols-3 gap-3 items-end"></div>
+        </div>
+        <div id="local-solo-summary" class="hidden mt-5 grid grid-cols-4 gap-2 max-w-lg mx-auto"></div>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button id="btn-local-play-again" class="gem-btn gem-leaf px-5 py-2.5 text-sm sm:text-base">↻ Play Again</button>
+          <button id="btn-local-change-mode" class="gem-btn gem-bolt px-5 py-2.5 text-sm sm:text-base">⚔️ Change Mode</button>
+          <button id="btn-local-home" class="gem-btn gem-water px-5 py-2.5 text-sm sm:text-base">Home</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal: Remote QR Popup -->
+<div id="modal-remote-qr" class="hidden fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-sm text-center pop-in relative">
+    <button id="btn-close-remote-modal" class="absolute top-3 right-3 gem-btn gem-obsidian w-9 h-9 text-sm">✕</button>
+    <div class="text-xs uppercase tracking-widest text-orange-300 font-bold">Teacher Remote Access</div>
+    <h3 class="font-game font-bold text-2xl text-white mt-1">Scan with Phone / iPad</h3>
+    <div id="remote-qr-box" class="bg-white p-3 rounded-2xl w-48 mx-auto my-4 qr-box shadow-[0_0_24px_rgba(255,90,38,0.45)]"></div>
+    <div class="text-sm text-emerald-100">Room: <strong id="modal-rem-code" class="font-mono text-yellow-300"></strong> &nbsp;|&nbsp; PIN: <strong id="modal-rem-pin" class="font-mono text-yellow-300">1234</strong></div>
+    <p class="text-[11px] text-emerald-300/75 mt-2">Once hosted on GitHub Pages, scanning this opens your phone remote automatically.</p>
+    <button id="btn-modal-open-remote" class="gem-btn gem-fire w-full py-2.5 mt-4 text-sm">Open Remote View Here</button>
+  </div>
+</div>
+
+<!-- Modal: Confirm Reset / Alert -->
+<div id="modal-confirm" class="hidden fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-sm text-center pop-in">
+    <h3 id="confirm-title" class="font-game font-bold text-xl text-white">Are you sure?</h3>
+    <p id="confirm-msg" class="text-sm text-emerald-100/85 mt-2"></p>
+    <div class="flex gap-2 mt-5 justify-center">
+      <button id="btn-confirm-cancel" class="gem-btn gem-obsidian px-5 py-2.5 text-sm">Cancel</button>
+      <button id="btn-confirm-ok" class="gem-btn gem-fire px-5 py-2.5 text-sm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== 1. PURE SVG GRAPHICS (NO EXTERNAL IMAGES) ==================== */
+  function createArenaCrestSVG(size = 96) {
+    return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="crestRim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fde047"/>
+          <stop offset="50%" stop-color="#10b981"/>
+          <stop offset="100%" stop-color="#8b5cf6"/>
+        </linearGradient>
+        <radialGradient id="crestCore" cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#34d399"/>
+          <stop offset="60%" stop-color="#065f46"/>
+          <stop offset="100%" stop-color="#042f2e"/>
+        </radialGradient>
+        <linearGradient id="boltGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+      </defs>
+      <polygon points="60,6 108,32 108,84 60,114 12,84 12,32" fill="url(#crestRim)" />
+      <polygon points="60,13 101,36 101,80 60,107 19,80 19,36" fill="url(#crestCore)" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+      <circle cx="60" cy="60" r="31" fill="none" stroke="#fde047" stroke-opacity="0.4" stroke-width="2" stroke-dasharray="6 4"/>
+      <path d="M64 24 L39 63 H57 L52 95 L81 54 H62 Z" fill="url(#boltGold)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="32" cy="38" r="5" fill="#ff5a26"/>
+      <circle cx="88" cy="38" r="5" fill="#38bdf8"/>
+      <circle cx="32" cy="80" r="5" fill="#4ade80"/>
+      <circle cx="88" cy="80" r="5" fill="#e879f9"/>
+    </svg>`;
+  }
+
+  const BEAST_AVATARS = [
+    {
+      id: 'ember-fox', name: 'Ember Fox', elem: 'Fire', color: '#ff5a26',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="g1" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#7c2d12"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="url(#g1)" stroke="#fde047" stroke-width="4"/>
+        <polygon points="22,42 26,14 44,32" fill="#ea580c" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+        <polygon points="78,42 74,14 56,32" fill="#ea580c" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+        <ellipse cx="50" cy="56" rx="28" ry="24" fill="#ffedd5" stroke="#c2410c" stroke-width="2.5"/>
+        <path d="M22,52 Q50,36 78,52 Q66,40 50,42 Q34,40 22,52 Z" fill="#ea580c"/>
+        <circle cx="39" cy="54" r="5" fill="#1c1917"/><circle cx="61" cy="54" r="5" fill="#1c1917"/>
+        <circle cx="37.5" cy="52" r="2" fill="#fef08a"/><circle cx="59.5" cy="52" r="2" fill="#fef08a"/>
+        <polygon points="45,62 55,62 50,68" fill="#7c2d12"/>
+        <path d="M44,72 Q50,77 56,72" fill="none" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'tide-dragon', name: 'Tide Dragon', elem: 'Water', color: '#0ea5e9',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="g2" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0c4a6e"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="url(#g2)" stroke="#bae6fd" stroke-width="4"/>
+        <path d="M20,40 Q18,18 38,30" fill="#0284c7" stroke="#fff" stroke-width="2"/>
+        <path d="M80,40 Q82,18 62,30" fill="#0284c7" stroke="#fff" stroke-width="2"/>
+        <polygon points="50,15 44,30 56,30" fill="#fde047" stroke="#fff" stroke-width="1.5"/>
+        <rect x="26" y="32" width="48" height="44" rx="20" fill="#e0f2fe" stroke="#0369a1" stroke-width="3"/>
+        <path d="M31,42 L43,48 L31,50 Z" fill="#0284c7"/><path d="M69,42 L57,48 L69,50 Z" fill="#0284c7"/>
+        <circle cx="39" cy="55" r="5" fill="#0c4a6e"/><circle cx="61" cy="55" r="5" fill="#0c4a6e"/>
+        <circle cx="37.5" cy="53" r="2" fill="#fff"/><circle cx="59.5" cy="53" r="2" fill="#fff"/>
+        <path d="M40,68 Q50,74 60,68" fill="none" stroke="#0369a1" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'volt-lynx', name: 'Volt Lynx', elem: 'Bolt', color: '#eab308',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="g3" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#713f12"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="url(#g3)" stroke="#fef9c3" stroke-width="4"/>
+        <polygon points="20,44 26,12 42,32" fill="#facc15" stroke="#422006" stroke-width="2.5"/>
+        <polygon points="80,44 74,12 58,32" fill="#facc15" stroke="#422006" stroke-width="2.5"/>
+        <ellipse cx="50" cy="57" rx="28" ry="23" fill="#fef9c3" stroke="#854d0e" stroke-width="2.5"/>
+        <path d="M51,33 L43,47 H51 L48,57 L58,43 H50 Z" fill="#f59e0b"/>
+        <circle cx="38" cy="55" r="5" fill="#1c1917"/><circle cx="62" cy="55" r="5" fill="#1c1917"/>
+        <circle cx="36.5" cy="53" r="2" fill="#fde047"/><circle cx="60.5" cy="53" r="2" fill="#fde047"/>
+        <path d="M42,69 L47,65 L50,68 L53,65 L58,69" fill="none" stroke="#854d0e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`
+    },
+    {
+      id: 'flora-owl', name: 'Flora Owl', elem: 'Leaf', color: '#10b981',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="g4" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#064e3b"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="url(#g4)" stroke="#bbf7d0" stroke-width="4"/>
+        <path d="M50,14 C62,14 66,28 50,32 C34,28 38,14 50,14 Z" fill="#22c55e" stroke="#fff" stroke-width="2"/>
+        <ellipse cx="50" cy="58" rx="30" ry="26" fill="#dcfce7" stroke="#047857" stroke-width="3"/>
+        <circle cx="38" cy="52" r="10" fill="#fff" stroke="#059669" stroke-width="2.5"/>
+        <circle cx="62" cy="52" r="10" fill="#fff" stroke="#059669" stroke-width="2.5"/>
+        <circle cx="38" cy="52" r="4.5" fill="#064e3b"/><circle cx="62" cy="52" r="4.5" fill="#064e3b"/>
+        <circle cx="36.5" cy="50" r="1.8" fill="#fff"/><circle cx="60.5" cy="50" r="1.8" fill="#fff"/>
+        <polygon points="45,60 55,60 50,70" fill="#f59e0b" stroke="#92400e" stroke-width="1.5"/>
+      </svg>`
+    },
+    {
+      id: 'cosmic-wolf', name: 'Cosmic Wolf', elem: 'Cosmic', color: '#8b5cf6',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="g5" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#2e1065"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="url(#g5)" stroke="#f5d0fe" stroke-width="4"/>
+        <polygon points="22,42 25,12 44,31" fill="#7c3aed" stroke="#fff" stroke-width="2"/>
+        <polygon points="78,42 75,12 56,31" fill="#7c3aed" stroke="#fff" stroke-width="2"/>
+        <polygon points="50,24 76,50 64,78 36,78 24,50" fill="#f3e8ff" stroke="#5b21b6" stroke-width="2.5"/>
+        <polygon points="50,33 54,42 50,46 46,42" fill="#e879f9"/>
+        <circle cx="39" cy="55" r="4.8" fill="#1e1b4b"/><circle cx="61" cy="55" r="4.8" fill="#1e1b4b"/>
+        <circle cx="38" cy="53.5" r="1.8" fill="#f0abfc"/><circle cx="60" cy="53.5" r="1.8" fill="#f0abfc"/>
+        <polygon points="46,64 54,64 50,69" fill="#4c1d95"/>
+        <path d="M44,72 Q50,75 56,72" fill="none" stroke="#4c1d95" stroke-width="2"/>
+      </svg>`
+    },
+    {
+      id: 'magma-beetle', name: 'Magma Beetle', elem: 'Fire', color: '#f97316',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="g6" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#450a0a"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="url(#g6)" stroke="#fdba74" stroke-width="4"/>
+        <path d="M50,12 L42,30 L50,26 L58,30 Z" fill="#facc15" stroke="#fff" stroke-width="2"/>
+        <ellipse cx="50" cy="56" rx="28" ry="26" fill="#292524" stroke="#f97316" stroke-width="3"/>
+        <path d="M24,52 Q50,66 76,52" fill="none" stroke="#fb923c" stroke-width="3"/>
+        <circle cx="38" cy="48" r="5" fill="#fde047"/><circle cx="62" cy="48" r="5" fill="#fde047"/>
+        <circle cx="38" cy="48" r="2" fill="#7c2d12"/><circle cx="62" cy="48" r="2" fill="#7c2d12"/>
+        <path d="M40,69 Q50,64 60,69" fill="none" stroke="#fdba74" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'frost-eagle', name: 'Frost Eagle', elem: 'Water', color: '#38bdf8',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="g7" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#082f49"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="url(#g7)" stroke="#e0f2fe" stroke-width="4"/>
+        <path d="M18,46 L36,24 L50,36 L64,24 L82,46 L68,74 L32,74 Z" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round"/>
+        <polygon points="33,47 45,51 35,55" fill="#0369a1"/><polygon points="67,47 55,51 65,55" fill="#0369a1"/>
+        <polygon points="43,55 57,55 50,70" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>
+      </svg>`
+    },
+    {
+      id: 'storm-koi', name: 'Storm Koi', elem: 'Cosmic', color: '#a855f7',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="g8" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#3b0764"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="url(#g8)" stroke="#d8b4fe" stroke-width="4"/>
+        <ellipse cx="50" cy="54" rx="28" ry="23" fill="#fff7ed" stroke="#7c3aed" stroke-width="2.5"/>
+        <circle cx="40" cy="44" r="9" fill="#f97316"/><circle cx="62" cy="58" r="8" fill="#8b5cf6"/>
+        <circle cx="37" cy="54" r="4.5" fill="#0f172a"/><circle cx="63" cy="54" r="4.5" fill="#0f172a"/>
+        <circle cx="36" cy="52.5" r="1.6" fill="#fff"/><circle cx="62" cy="52.5" r="1.6" fill="#fff"/>
+        <circle cx="50" cy="65" r="4" fill="#fb7185"/>
+        <path d="M22,50 Q12,38 18,64 Z" fill="#38bdf8"/><path d="M78,50 Q88,38 82,64 Z" fill="#38bdf8"/>
+      </svg>`
+    }
+  ];
+
+  const getAvatar = id => BEAST_AVATARS.find(a => a.id === id) || BEAST_AVATARS[0];
+
+  /* ==================== 2. WEB AUDIO API SFX & BGM ENGINE ==================== */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.bgmVol = 0.7;
+      this.sfxVol = 0.9;
+      this.bgmTimer = null;
+      this.bgmMode = null;
+      this.step = 0;
+      this.noiseBuf = null;
+    }
+    ensure() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          this.ctx = new AC();
+          const len = this.ctx.sampleRate * 0.12;
+          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.muted) this.stopBGM();
+      return this.muted;
+    }
+    tone(freq, dur = 0.14, type = 'triangle', vol = 0.12, delay = 0, slideTo = null, isBgm = false) {
+      if (this.muted) return;
+      const scale = isBgm ? this.bgmVol : this.sfxVol;
+      if (scale <= 0.005) return;
+      this.ensure();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), now + dur);
+      gain.gain.setValueAtTime(0.0008, now);
+      gain.gain.linearRampToValueAtTime(vol * scale, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    }
+    kick(vol = 0.18, isBgm = true) {
+      this.tone(145, 0.14, 'sine', vol, 0, 38, isBgm);
+    }
+    hihat(vol = 0.04, isBgm = true) {
+      if (this.muted) return;
+      const scale = isBgm ? this.bgmVol : this.sfxVol;
+      if (scale <= 0.005) return;
+      this.ensure();
+      if (!this.ctx || !this.noiseBuf) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'highpass';
+      filt.frequency.value = 6500;
+      const g = this.ctx.createGain();
+      const now = this.ctx.currentTime;
+      g.gain.setValueAtTime(vol * scale, now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
+      src.connect(filt); filt.connect(g); g.connect(this.ctx.destination);
+      src.start(now); src.stop(now + 0.05);
+    }
+    click() { this.tone(580, 0.065, 'sine', 0.12, 0, 820); }
+    join() { this.tone(523, 0.1, 'triangle', 0.13); this.tone(659, 0.1, 'triangle', 0.13, 0.065); this.tone(784, 0.2, 'sine', 0.15, 0.13); }
+    correct() {
+      this.tone(523, 0.11, 'triangle', 0.15);
+      this.tone(659, 0.11, 'triangle', 0.15, 0.075);
+      this.tone(784, 0.11, 'triangle', 0.15, 0.15);
+      this.tone(1046, 0.28, 'sine', 0.17, 0.22);
+    }
+    crit() {
+      this.kick(0.24, false);
+      this.tone(240, 0.18, 'sawtooth', 0.14, 0, 960);
+      this.tone(880, 0.12, 'square', 0.09, 0.06);
+      this.tone(1174, 0.16, 'triangle', 0.16, 0.13);
+      this.tone(1568, 0.32, 'sine', 0.16, 0.21);
+    }
+    wrong() { this.tone(220, 0.18, 'sawtooth', 0.11, 0, 140); this.tone(155, 0.26, 'triangle', 0.13, 0.09, 98); }
+    powerup() { this.tone(330, 0.09, 'sine', 0.14, 0, 990); this.tone(660, 0.16, 'triangle', 0.14, 0.07, 1320); }
+    countdownHit(go = false) {
+      if (go) { this.kick(0.28, false); this.tone(523, 0.28, 'triangle', 0.18, 0, 1046); this.tone(784, 0.3, 'sine', 0.14, 0.04); }
+      else { this.kick(0.18, false); this.tone(440, 0.14, 'square', 0.11, 0, 392); }
+    }
+    countdownTick(urgent = false) { this.tone(urgent ? 940 : 620, 0.06, 'square', urgent ? 0.095 : 0.055); }
+    fanfare() {
+      this.kick(0.22, false);
+      const notes = [523, 659, 784, 1046, 784, 1046, 1318, 1568];
+      notes.forEach((n, i) => this.tone(n, i >= 6 ? 0.45 : 0.12, i % 2 ? 'triangle' : 'sine', 0.15, i * 0.095));
+    }
+    startBGM(mode = 'battle') {
+      if (this.bgmMode === mode && this.bgmTimer) return;
+      this.stopBGM();
+      if (this.muted) return;
+      this.bgmMode = mode;
+      this.step = 0;
+      const lobbyArp = [261.6, 329.6, 392.0, 493.9, 293.7, 349.2, 440.0, 523.3];
+      const lobbyBass = [130.8, 130.8, 146.8, 146.8];
+      const battleArp = [220, 261.6, 329.6, 261.6, 293.7, 349.2, 440, 392, 196, 246.9, 293.7, 392, 261.6, 329.6, 392, 523.3];
+      const battleBass = [110, 110, 146.8, 146.8, 98, 98, 130.8, 130.8];
+      const speed = mode === 'urgent' ? 148 : mode === 'battle' ? 210 : 340;
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || this.bgmVol <= 0.005) return;
+        const s = this.step;
+        if (mode === 'lobby') {
+          this.tone(lobbyArp[s % lobbyArp.length], 0.3, 'sine', 0.055, 0, null, true);
+          if (s % 4 === 0) this.tone(lobbyBass[(s / 4) % lobbyBass.length], 0.9, 'triangle', 0.06, 0, null, true);
+        } else {
+          // 4-on-the-floor kick + off-beat hat + bass + synth arp
+          if (s % 2 === 0) this.kick(mode === 'urgent' ? 0.16 : 0.12, true);
+          else this.hihat(mode === 'urgent' ? 0.045 : 0.03, true);
+          const bassNote = battleBass[Math.floor(s / 2) % battleBass.length] * (mode === 'urgent' ? 1.122 : 1);
+          this.tone(bassNote, speed / 1000 * 0.85, 'sawtooth', 0.04, 0, null, true);
+          const arpNote = battleArp[s % battleArp.length] * (mode === 'urgent' ? 1.122 : 1);
+          this.tone(arpNote, speed / 1000 * 0.65, 'triangle', 0.048, 0, null, true);
+          if (mode === 'urgent' && s % 4 === 0) this.tone(arpNote * 2, 0.09, 'sine', 0.03, 0, null, true);
+        }
+        this.step++;
+      }, speed);
+    }
+    stopBGM() {
+      if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
+      this.bgmMode = null;
+    }
+  }
+  const sfx = new SoundEngine();
+
+  /* ==================== 3. SAMPLE QUIZ & STATE ==================== */
+  const DEFAULT_QUIZ = {
+    title: 'Elementary Science & English Clash',
+    questions: [
+      {
+        id: 'q1', type: 'mc', text: 'Which planet is known as the Red Planet?',
+        options: ['Earth', 'Mars', 'Jupiter', 'Venus'], answer: '1', time: 20, image: '',
+        explanation: 'Mars looks red because its surface dust is rich in iron oxide (rust)!'
+      },
+      {
+        id: 'q2', type: 'tf', text: 'Water boils at 100°C at sea level.',
+        options: ['True', 'False'], answer: '0', time: 15, image: '',
+        explanation: 'At standard sea-level pressure, pure water boils at 100°C (212°F).'
+      },
+      {
+        id: 'q3', type: 'mc', text: 'Choose the correct past tense of "go":',
+        options: ['goed', 'gone', 'went', 'going'], answer: '2', time: 18, image: '',
+        explanation: '"Go" is an irregular verb — its simple past tense is "went".'
+      },
+      {
+        id: 'q4', type: 'open', text: 'Name ONE animal that lives in the ocean! (Poll / Bonus)',
+        options: [], answer: '*', time: 20, image: '',
+        explanation: 'Awesome answers! Whales, dolphins, sharks, octopuses, and sea turtles all live in the ocean.'
+      },
+      {
+        id: 'q5', type: 'mc', text: 'What is 8 × 7?',
+        options: ['54', '56', '58', '64'], answer: '1', time: 15, image: '',
+        explanation: '8 × 7 = 56! (Tip: remember 5-6-7-8 → 56 = 7 × 8!)'
+      },
+      {
+        id: 'q6', type: 'tf', text: 'Plants use sunlight to make food through photosynthesis.',
+        options: ['True', 'False'], answer: '0', time: 15, image: '',
+        explanation: 'Plants take in sunlight, water, and carbon dioxide to produce sugar and oxygen!'
+      }
+    ]
+  };
+
+  const state = {
+    view: 'home',
+    mode: 'local', // 'local' | 'supabase'
+    sbClient: null,
+    sbUrl: '',
+    sbKey: '',
+    roomCode: genCode(),
+    remotePin: '1234',
+    phase: 'lobby', // lobby | question | learning | end
+    qIndex: 0,
+    paused: false,
+    timerLeft: 20,
+    qStartTs: 0,
+    lightningEnabled: true,
+    defaultTime: 20,
+    quiz: loadSavedQuiz(),
+    players: [], // {id, name, avatar_id, score, correct, wrong, streak, powerups, prevRank}
+    answers: [], // {id, q_index, player_id, choice, is_correct, points_earned, is_crit}
+    hostTimerInterval: null,
+    // Student session
+    stuId: 'stu_' + Math.random().toString(36).slice(2, 9),
+    stuName: '',
+    stuAvatar: BEAST_AVATARS[0].id,
+    stuRoom: '',
+    stuScore: 0,
+    stuStreak: 0,
+    stuCorrect: 0,
+    stuWrong: 0,
+    stuPowerups: { fire: 1, water: 1, bolt: 1, leaf: 1 },
+    activePowerup: null,
+    stuAnsweredQ: -1,
+    stuRevealedQ: -1,
+    stuBonusSec: 0,
+    stuTimerInterval: null,
+    // Remote session
+    remRoom: '',
+    remConnected: false
+  };
+
+  function genCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+
+  function loadSavedQuiz() {
+    try {
+      const raw = localStorage.getItem('eba_quiz_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_QUIZ));
+  }
+  function saveQuiz() {
+    try { localStorage.setItem('eba_quiz_v1', JSON.stringify(state.quiz)); } catch (e) {}
+    syncQuizMetaUI();
+  }
+
+  /* ==================== 4. LOCAL SYNC (BroadcastChannel) + SUPABASE ==================== */
+  let bc = null;
+  try { bc = new BroadcastChannel('elemental_beast_arena_v1'); } catch (e) {}
+
+  let sbChannel = null;
+  let sbChannelRoom = '';
+
+  function ensureSupabaseChannel(roomCode) {
+    if (state.mode !== 'supabase' || !state.sbClient || !roomCode) return null;
+    const code = String(roomCode).trim().toUpperCase();
+    if (sbChannel && sbChannelRoom === code) return sbChannel;
+    if (sbChannel) {
+      try { state.sbClient.removeChannel(sbChannel); } catch (e) {}
+      sbChannel = null;
+    }
+    sbChannelRoom = code;
+    sbChannel = state.sbClient.channel(`eba_room_${code}`, {
+      config: { broadcast: { self: false, ack: false } }
+    });
+    sbChannel.on('broadcast', { event: 'arena_msg' }, ({ payload }) => {
+      if (payload) handleIncomingSync(payload);
+    });
+    sbChannel.subscribe(status => {
+      if (status === 'SUBSCRIBED') {
+        $('conn-badge-text').textContent = 'Supabase Live';
+        if (state.view === 'host' && state.roomCode === code) {
+          broadcastHostSnapshot();
+        }
+      }
+    });
+    return sbChannel;
+  }
+
+  function broadcastLocal(type, payload) {
+    const room = String(payload.room || state.roomCode).trim().toUpperCase();
+    const msg = { type, room, payload, ts: Date.now() };
+    if (bc) {
+      try { bc.postMessage(msg); } catch (e) {}
+    }
+    try {
+      localStorage.setItem('eba_bus_msg', JSON.stringify(msg));
+    } catch (e) {}
+    // True two-way Supabase Realtime Broadcast across separate phones, iPads & Smartboard
+    if (state.mode === 'supabase' && state.sbClient) {
+      const ch = ensureSupabaseChannel(room);
+      if (ch) {
+        try { ch.send({ type: 'broadcast', event: 'arena_msg', payload: msg }); } catch (e) {}
+      }
+    }
+  }
+
+  function handleIncomingSync(msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'JOIN' && state.view === 'host' && msg.room === state.roomCode) {
+      addOrUpdatePlayer(msg.payload);
+      sfx.join();
+      toast(`${msg.payload.name} joined the arena!`, 'emerald');
+      broadcastHostSnapshot();
+    } else if (msg.type === 'ANSWER' && state.view === 'host' && msg.room === state.roomCode) {
+      recordAnswerOnHost(msg.payload);
+    } else if (msg.type === 'REMOTE_CMD' && state.view === 'host' && msg.room === state.roomCode) {
+      if (msg.payload.pin === state.remotePin) executeRemoteCommand(msg.payload.cmd);
+    } else if (msg.type === 'SNAPSHOT') {
+      if (state.view === 'student' && msg.room === state.stuRoom) {
+        applySnapshotToStudent(msg.payload);
+      }
+      if (state.view === 'remote' && msg.room === state.remRoom) {
+        applySnapshotToRemote(msg.payload);
+      }
+    }
+  }
+
+  if (bc) bc.onmessage = ev => handleIncomingSync(ev.data);
+  window.addEventListener('storage', ev => {
+    if (ev.key === 'eba_bus_msg' && ev.newValue) {
+      try { handleIncomingSync(JSON.parse(ev.newValue)); } catch (e) {}
+    }
+  });
+
+  function buildHostSnapshot() {
+    const q = state.quiz.questions[state.qIndex] || null;
+    const isLightning = state.lightningEnabled && state.quiz.questions.length >= 2 && state.qIndex >= state.quiz.questions.length - 2;
+    return {
+      room: state.roomCode,
+      phase: state.phase,
+      qIndex: state.qIndex,
+      totalQ: state.quiz.questions.length,
+      paused: state.paused,
+      timerLeft: state.timerLeft,
+      lightning: isLightning,
+      question: q ? { id: q.id, type: q.type, text: q.text, options: q.options, answer: state.phase === 'learning' ? q.answer : null, image: q.image, time: q.time } : null,
+      playerCount: state.players.length,
+      answeredCount: state.answers.filter(a => a.q_index === state.qIndex).length,
+      lastResults: state.phase === 'learning' ? state.answers.filter(a => a.q_index === state.qIndex) : [],
+      leaderboard: getRankedPlayers().map(p => ({ id: p.id, name: p.name, avatar_id: p.avatar_id, score: p.score, correct: p.correct, wrong: p.wrong, streak: p.streak }))
+    };
+  }
+
+  async function broadcastHostSnapshot() {
+    const snap = buildHostSnapshot();
+    broadcastLocal('SNAPSHOT', snap);
+    if (state.view === 'remote' && state.remRoom === state.roomCode) applySnapshotToRemote(snap);
+    if (state.mode === 'supabase' && state.sbClient) {
+      try {
+        await state.sbClient.from('arena_rooms').upsert({
+          code: state.roomCode,
+          pin: state.remotePin,
+          phase: state.phase,
+          q_index: state.qIndex,
+          paused: state.paused,
+          timer_left: state.timerLeft,
+          lightning: state.lightningEnabled,
+          quiz_json: state.quiz,
+          updated_at: new Date().toISOString()
+        });
+      } catch (e) {}
+    }
+  }
+
+  /* ==================== 5. UI HELPERS & FX ==================== */
+  const $ = id => document.getElementById(id);
+
+  function toast(text, color = 'emerald') {
+    const colors = {
+      emerald: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-100',
+      gold: 'bg-yellow-950/95 border-yellow-400/70 text-yellow-100',
+      rose: 'bg-rose-950/95 border-rose-400/70 text-rose-100',
+      sky: 'bg-sky-950/95 border-sky-400/70 text-sky-100'
+    };
+    const el = document.createElement('div');
+    el.className = `pop-in px-4 py-2 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold ${colors[color] || colors.emerald}`;
+    el.textContent = text;
+    $('toast-root').appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2500);
+  }
+
+  function showBurst(label, sub = '', colorClass = 'text-yellow-300') {
+    const div = document.createElement('div');
+    div.className = 'burst-banner text-center';
+    div.innerHTML = `<div class="font-game font-bold text-4xl sm:text-6xl ${colorClass} drop-shadow-[0_6px_18px_rgba(0,0,0,0.8)]">${label}</div>
+      ${sub ? `<div class="font-game font-bold text-xl sm:text-2xl text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.9)]">${sub}</div>` : ''}`;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 1300);
+  }
+
+  const ELEM_WATERMARKS = [
+    `<svg class="gem-watermark" viewBox="0 0 64 64" fill="white"><path d="M34 4 C34 18 18 24 18 40 A14 14 0 0 0 46 40 C46 29 39 22 39 14 C35 18 32 23 32 28 C29 22 34 12 34 4 Z"/></svg>`,
+    `<svg class="gem-watermark" viewBox="0 0 64 64" fill="white"><path d="M32 6 C32 6 12 28 12 42 A20 20 0 0 0 52 42 C52 28 32 6 32 6 Z"/></svg>`,
+    `<svg class="gem-watermark" viewBox="0 0 64 64" fill="white"><path d="M36 4 L14 36 H30 L26 60 L50 26 H34 Z"/></svg>`,
+    `<svg class="gem-watermark" viewBox="0 0 64 64" fill="white"><path d="M52 10 C22 10 10 26 12 52 C38 54 54 42 52 10 Z"/></svg>`
+  ];
+
+  function playScreenWipe() {
+    const w = $('screen-wipe');
+    if (!w) return;
+    w.classList.remove('active');
+    void w.offsetWidth;
+    w.classList.add('active');
+  }
+
+  function runCountdownSequence(done) {
+    const ov = $('countdown-overlay');
+    if (!ov) { done(); return; }
+    ov.classList.remove('hidden');
+    const steps = ['3', '2', '1', 'FIGHT!'];
+    let i = 0;
+    const tick = () => {
+      const lbl = steps[i];
+      const isGo = i === steps.length - 1;
+      ov.innerHTML = `<div class="cd-ring"></div><div class="cd-num">${lbl}</div>`;
+      sfx.countdownHit(isGo);
+      if (isGo) triggerCritFX();
+      i++;
+      if (i < steps.length) setTimeout(tick, 680);
+      else setTimeout(() => { ov.classList.add('hidden'); done(); }, 620);
+    };
+    tick();
+  }
+
+  function triggerCritFX() {
+    $('arena-frame').classList.remove('shake-crit');
+    void $('arena-frame').offsetWidth;
+    $('arena-frame').classList.add('shake-crit');
+    $('lightning-flash').classList.add('show');
+    setTimeout(() => $('lightning-flash').classList.remove('show'), 280);
+    const slash = $('crit-slash-overlay');
+    if (slash) {
+      slash.classList.remove('slash-active');
+      void slash.offsetWidth;
+      slash.classList.add('slash-active');
+    }
+  }
+
+  function getStreakAuraClass(streak) {
+    if (streak >= 5) return 'streak-tier-5';
+    if (streak >= 3) return 'streak-tier-3';
+    if (streak >= 2) return 'streak-tier-2';
+    return '';
+  }
+
+  // Global tap shockwave ripple on every 3D glossy gem button
+  document.addEventListener('pointerdown', ev => {
+    const btn = ev.target.closest('.gem-btn');
+    if (!btn || btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const rip = document.createElement('span');
+    rip.className = 'tap-ripple';
+    const size = Math.max(rect.width, rect.height) * 0.65;
+    rip.style.width = `${size}px`;
+    rip.style.height = `${size}px`;
+    rip.style.left = `${ev.clientX - rect.left}px`;
+    rip.style.top = `${ev.clientY - rect.top}px`;
+    btn.appendChild(rip);
+    setTimeout(() => rip.remove(), 540);
+  });
+
+  function launchConfetti(durationMs = 2600) {
+    const canvas = $('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const palette = ['#fde047', '#4ade80', '#38bdf8', '#fb923c', '#e879f9', '#ffffff'];
+    const pieces = Array.from({ length: 120 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 200,
+      w: 6 + Math.random() * 8,
+      h: 8 + Math.random() * 10,
+      vx: -3 + Math.random() * 6,
+      vy: 3 + Math.random() * 5,
+      rot: Math.random() * 360,
+      vr: -8 + Math.random() * 16,
+      c: palette[Math.floor(Math.random() * palette.length)]
+    }));
+    const end = Date.now() + durationMs;
+    function frame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI / 180);
+        ctx.fillStyle = p.c;
+        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        ctx.restore();
+      });
+      if (Date.now() < end) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    frame();
+  }
+
+  function initParticles() {
+    const colors = ['#4ade80', '#fde047', '#38bdf8', '#ff9c1a', '#c084fc'];
+    const root = $('particles');
+    root.innerHTML = '';
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      p.className = 'orb-particle';
+      const sz = 4 + Math.random() * 8;
+      p.style.width = `${sz}px`;
+      p.style.height = `${sz}px`;
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.background = colors[i % colors.length];
+      p.style.boxShadow = `0 0 ${sz * 2}px ${colors[i % colors.length]}`;
+      p.style.animationDuration = `${9 + Math.random() * 12}s`;
+      p.style.animationDelay = `${-Math.random() * 16}s`;
+      root.appendChild(p);
+    }
+  }
+
+  function renderQR(containerEl, text) {
+    containerEl.innerHTML = '';
+    if (typeof qrcode === 'function') {
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        containerEl.innerHTML = qr.createSvgTag(4, 2);
+        return;
+      } catch (e) {}
+    }
+    containerEl.innerHTML = `<div class="p-4 text-center text-slate-900 font-mono text-xs font-bold border-2 border-dashed border-slate-400 rounded-xl">Code:<br><span class="text-lg">${escapeHtml(text)}</span></div>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function showConfirm(title, msg, onOk) {
+    $('confirm-title').textContent = title;
+    $('confirm-msg').textContent = msg;
+    $('modal-confirm').classList.remove('hidden');
+    const cleanup = () => { $('modal-confirm').classList.add('hidden'); $('btn-confirm-ok').onclick = null; };
+    $('btn-confirm-cancel').onclick = cleanup;
+    $('btn-confirm-ok').onclick = () => { cleanup(); onOk(); };
+  }
+
+  /* ==================== 6. NAVIGATION & VIEWS ==================== */
+  function switchView(name) {
+    sfx.click();
+    if (state.view !== name) playScreenWipe();
+    state.view = name;
+    document.body.classList.remove('lightning-mode');
+    ['home', 'host', 'student', 'remote', 'studio', 'local-battle'].forEach(v => {
+      $(`view-${v}`).classList.toggle('hidden', v !== name);
+    });
+    $('btn-nav-home').classList.toggle('hidden', name === 'home');
+    $('btn-home-logo').classList.toggle('invisible', name === 'home');
+    $('btn-home-logo').classList.toggle('pointer-events-none', name === 'home');
+    if (name === 'host') {
+      ensureSupabaseChannel(state.roomCode);
+      syncHostLobbyUI();
+      if (state.phase === 'lobby') sfx.startBGM('lobby');
+    } else if (name === 'student') {
+      renderStudentAvatarGrid();
+      if (!$('stu-code-input').value) $('stu-code-input').value = state.roomCode;
+    } else if (name === 'remote') {
+      if (!$('rem-code-input').value) $('rem-code-input').value = state.roomCode;
+    } else if (name === 'studio') {
+      renderQuizStudio();
+    } else if (name === 'home') {
+      sfx.stopBGM();
+      syncQuizMetaUI();
+    }
+  }
+
+  function syncQuizMetaUI() {
+    $('home-quiz-title').textContent = state.quiz.title;
+    $('home-quiz-count').textContent = state.quiz.questions.length;
+    $('host-quiz-title').textContent = state.quiz.title;
+    $('host-quiz-count').textContent = state.quiz.questions.length;
+    $('studio-quiz-title').value = state.quiz.title;
+  }
+
+  /* ==================== 7. HOST SMARTBOARD LOGIC ==================== */
+  function getJoinBaseUrl() {
+    const u = location.href.split('#')[0];
+    return u.startsWith('http') ? u : `https://example.github.io/elemental-beast-arena/`;
+  }
+
+  function syncHostLobbyUI() {
+    $('host-room-code').textContent = state.roomCode;
+    $('host-remote-pin').textContent = state.remotePin;
+    syncQuizMetaUI();
+    const joinUrl = `${getJoinBaseUrl()}#join=${state.roomCode}`;
+    renderQR($('student-qr-box'), joinUrl);
+    $('student-join-hint').textContent = location.href.startsWith('http') ? joinUrl : `Room ${state.roomCode} • Test in Student view or 2nd tab`;
+    renderPlayersGrid();
+    showHostSubView(state.phase === 'lobby' ? 'lobby' : state.phase === 'end' ? 'end' : 'play');
+  }
+
+  function showHostSubView(sub) {
+    $('host-lobby').classList.toggle('hidden', sub !== 'lobby');
+    $('host-play').classList.toggle('hidden', sub !== 'play');
+    $('host-end').classList.toggle('hidden', sub !== 'end');
+  }
+
+  function addOrUpdatePlayer(p) {
+    const idx = state.players.findIndex(x => x.id === p.id);
+    if (idx === -1) {
+      state.players.push({
+        id: p.id, name: p.name, avatar_id: p.avatar_id || BEAST_AVATARS[0].id,
+        score: 0, correct: 0, wrong: 0, streak: 0, isBot: !!p.isBot
+      });
+    } else {
+      state.players[idx].name = p.name;
+      state.players[idx].avatar_id = p.avatar_id;
+    }
+    renderPlayersGrid();
+  }
+
+  function renderPlayersGrid() {
+    $('host-player-count').textContent = state.players.length;
+    const grid = $('host-players-grid');
+    if (state.players.length === 0) {
+      grid.innerHTML = `<div class="col-span-full py-8 text-center text-emerald-300/70 text-sm">
+        Waiting for challengers... Scan the QR code or click <strong class="text-sky-300">+ Demo Class (8)</strong> to preview a full battle!
+      </div>`;
+      return;
+    }
+    grid.innerHTML = state.players.map(p => {
+      const av = getAvatar(p.avatar_id);
+      return `<div class="pop-in rounded-2xl bg-black/35 border border-emerald-400/25 p-2.5 flex items-center gap-2.5">
+        <div class="w-11 h-11 shrink-0">${av.svg}</div>
+        <div class="min-w-0">
+          <div class="font-game font-bold text-sm text-white truncate">${escapeHtml(p.name)}</div>
+          <div class="text-[10px] font-bold" style="color:${av.color}">${av.name}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function addDemoBots() {
+    const demoNames = ['01 Mia', '02 Lucas', '05 Chloe', '08 Leo', '11 Zoe', '14 Jayden', '17 Amy', '21 Ryan'];
+    demoNames.forEach((n, i) => {
+      const id = 'bot_' + (i + 1);
+      if (!state.players.some(p => p.id === id)) {
+        state.players.push({
+          id, name: n, avatar_id: BEAST_AVATARS[i % BEAST_AVATARS.length].id,
+          score: 0, correct: 0, wrong: 0, streak: 0, isBot: true
+        });
+      }
+    });
+    sfx.join();
+    renderPlayersGrid();
+    toast('8 Demo Challengers entered the arena!', 'sky');
+    broadcastHostSnapshot();
+  }
+
+  function getRankedPlayers() {
+    return [...state.players].sort((a, b) => b.score - a.score || b.correct - a.correct || a.name.localeCompare(b.name));
+  }
+
+  function startBattle() {
+    if (state.quiz.questions.length === 0) {
+      toast('Add at least 1 question in Quiz Studio first!', 'rose');
+      return;
+    }
+    if (state.players.length === 0) {
+      addDemoBots();
+    }
+    state.players.forEach(p => { p.score = 0; p.correct = 0; p.wrong = 0; p.streak = 0; });
+    state.answers = [];
+    state.qIndex = 0;
+    state.paused = false;
+    state.defaultTime = Math.max(5, Math.min(120, parseInt($('host-default-time').value, 10) || 20));
+    state.lightningEnabled = $('host-lightning-toggle').checked;
+    playScreenWipe();
+    runCountdownSequence(() => startQuestion(0));
+  }
+
+  function startQuestion(idx) {
+    clearInterval(state.hostTimerInterval);
+    if (idx >= state.quiz.questions.length) {
+      endGame();
+      return;
+    }
+    state.qIndex = idx;
+    state.phase = 'question';
+    state.paused = false;
+    const q = state.quiz.questions[idx];
+    const isLightning = state.lightningEnabled && state.quiz.questions.length >= 2 && idx >= state.quiz.questions.length - 2;
+    document.body.classList.toggle('lightning-mode', isLightning);
+    if (isLightning) {
+      showBurst('⚡ LIGHTNING ROUND!', '2× DOUBLE POINTS', 'text-yellow-300');
+      sfx.crit();
+      triggerCritFX();
+    }
+    state.timerLeft = Math.max(5, parseInt(q.time, 10) || state.defaultTime);
+    state.qStartTs = Date.now();
+    showHostSubView('play');
+    renderHostQuestion();
+    sfx.startBGM(isLightning ? 'urgent' : 'battle');
+    broadcastHostSnapshot();
+
+    // Schedule demo bots answering realistically
+    state.players.filter(p => p.isBot).forEach(bot => {
+      const delay = 1400 + Math.random() * Math.max(2000, (state.timerLeft - 3) * 700);
+      setTimeout(() => {
+        if (state.phase === 'question' && state.qIndex === idx && !state.paused) {
+          let choice = '0';
+          if (q.type === 'open') {
+            const words = ['Dolphin', 'Shark', 'Whale', 'Turtle', 'Octopus', 'Starfish', 'Seahorse', 'Crab'];
+            choice = words[Math.floor(Math.random() * words.length)];
+          } else {
+            const correctIdx = parseInt(q.answer, 10) || 0;
+            const smart = Math.random() < 0.72;
+            choice = smart ? String(correctIdx) : String(Math.floor(Math.random() * q.options.length));
+          }
+          recordAnswerOnHost({ player_id: bot.id, q_index: idx, choice, powerup: Math.random() < 0.2 ? 'fire' : null, elapsed: delay / 1000 });
+        }
+      }, delay);
+    });
+
+    state.hostTimerInterval = setInterval(() => {
+      if (state.paused || state.phase !== 'question') return;
+      state.timerLeft--;
+      updateHostTimerUI();
+      if (state.timerLeft <= 5 && state.timerLeft > 0) {
+        sfx.countdownTick(true);
+        if (sfx.bgmMode !== 'urgent') sfx.startBGM('urgent');
+      }
+      const totalA = state.answers.filter(a => a.q_index === state.qIndex).length;
+      if (state.timerLeft <= 0 || (state.players.length > 0 && totalA >= state.players.length)) {
+        clearInterval(state.hostTimerInterval);
+        revealLearningTime();
+      } else {
+        broadcastHostSnapshot();
+      }
+    }, 1000);
+  }
+
+  function updateHostTimerUI() {
+    const q = state.quiz.questions[state.qIndex];
+    const maxT = Math.max(5, parseInt(q.time, 10) || state.defaultTime);
+    $('host-timer-text').textContent = Math.max(0, state.timerLeft);
+    $('host-timer-bar').style.width = `${Math.max(0, Math.min(100, (state.timerLeft / maxT) * 100))}%`;
+    const arc = $('host-timer-arc');
+    if (arc) {
+      const circ = 169.65;
+      const ratio = Math.max(0, Math.min(1, state.timerLeft / maxT));
+      arc.setAttribute('stroke-dashoffset', String(circ * (1 - ratio)));
+      arc.setAttribute('stroke', state.timerLeft <= 5 ? '#fb7185' : state.timerLeft <= maxT * 0.45 ? '#facc15' : '#4ade80');
+    }
+    const ansCnt = state.answers.filter(a => a.q_index === state.qIndex).length;
+    $('host-answered-count').textContent = `${ansCnt} / ${state.players.length}`;
+  }
+
+  function renderHostQuestion() {
+    const q = state.quiz.questions[state.qIndex];
+    const isLightning = state.lightningEnabled && state.quiz.questions.length >= 2 && state.qIndex >= state.quiz.questions.length - 2;
+    $('host-q-badge').textContent = `Q${state.qIndex + 1} / ${state.quiz.questions.length}`;
+    $('host-lightning-badge').classList.toggle('hidden', !isLightning);
+    $('host-paused-badge').classList.toggle('hidden', !state.paused);
+    $('host-q-type-label').textContent = q.type === 'tf' ? 'True / False' : q.type === 'open' ? 'Open Response / Poll' : 'Multiple Choice';
+    $('host-q-text').textContent = q.text;
+    $('host-learning-box').classList.toggle('hidden', state.phase !== 'learning');
+    $('host-learning-text').textContent = q.explanation || 'Great job discussing this question together!';
+
+    if (q.image) {
+      $('host-q-img').src = q.image;
+      $('host-q-img-wrap').classList.remove('hidden');
+    } else {
+      $('host-q-img-wrap').classList.add('hidden');
+    }
+
+    const optArea = $('host-options-area');
+    const elemThemes = ['gem-fire', 'gem-water', 'gem-bolt', 'gem-leaf'];
+    const elemIcons = ['🔥', '💧', '⚡', '🍃'];
+
+    if (q.type === 'open') {
+      const responses = state.answers.filter(a => a.q_index === state.qIndex);
+      optArea.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5';
+      if (responses.length === 0) {
+        optArea.innerHTML = `<div class="col-span-full py-6 text-center text-emerald-300/75 text-sm font-semibold">Waiting for student responses...</div>`;
+      } else {
+        optArea.innerHTML = responses.map((r, i) => {
+          const p = state.players.find(x => x.id === r.player_id);
+          return `<div class="pop-in gem-btn ${elemThemes[i % 4]} p-3 text-center text-sm sm:text-base">
+            <div>${escapeHtml(r.choice)}</div>
+            <div class="text-[10px] font-sans opacity-85 mt-0.5">${p ? escapeHtml(p.name) : ''}</div>
+          </div>`;
+        }).join('');
+      }
+    } else {
+      optArea.className = 'grid grid-cols-1 sm:grid-cols-2 auto-rows-fr gap-2.5 min-h-0';
+      const qAnswers = state.answers.filter(a => a.q_index === state.qIndex);
+      optArea.innerHTML = q.options.map((opt, i) => {
+        const count = qAnswers.filter(a => String(a.choice) === String(i)).length;
+        const pct = qAnswers.length ? Math.round((count / qAnswers.length) * 100) : 0;
+        const isCorrect = String(q.answer) === String(i);
+        const cls = state.phase === 'learning' ? (isCorrect ? 'answer-correct' : 'answer-dim') : '';
+        return `<div class="gem-btn ${elemThemes[i % 4]} ${cls} text-left flex flex-col justify-center gap-1">
+          <span class="gem-sweep"></span>${ELEM_WATERMARKS[i % 4]}
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-quiz text-[clamp(0.95rem,1.9vw,1.35rem)] flex items-center gap-2"><span>${elemIcons[i % 4]}</span> ${escapeHtml(opt)}</span>
+            ${state.phase === 'learning' ? `<span class="px-2 py-0.5 rounded-full bg-black/35 text-xs">${count} (${pct}%)</span>` : ''}
+          </div>
+          ${state.phase === 'learning' ? `<div class="w-full h-2 rounded-full bg-black/35 overflow-hidden"><div class="h-full bg-white/90" style="width:${pct}%"></div></div>` : ''}
+        </div>`;
+      }).join('');
+    }
+    updateHostTimerUI();
+    renderLiveLeaderboard();
+  }
+
+  function recordAnswerOnHost(ans) {
+    if (state.phase !== 'question') return;
+    if (ans.q_index !== state.qIndex) return;
+    if (state.answers.some(a => a.q_index === ans.q_index && a.player_id === ans.player_id)) return;
+    const p = state.players.find(x => x.id === ans.player_id);
+    if (!p) return;
+    const q = state.quiz.questions[state.qIndex];
+    const isLightning = state.lightningEnabled && state.quiz.questions.length >= 2 && state.qIndex >= state.quiz.questions.length - 2;
+    const isCorrect = q.type === 'open' ? String(ans.choice).trim().length > 0 : String(ans.choice) === String(q.answer);
+    const elapsed = typeof ans.elapsed === 'number' ? ans.elapsed : (Date.now() - state.qStartTs) / 1000;
+    const isCrit = isCorrect && elapsed <= 3.5;
+
+    let pts = 0;
+    if (isCorrect) {
+      const speedBonus = Math.max(0, Math.round(500 * (state.timerLeft / Math.max(5, q.time || state.defaultTime))));
+      pts = 1000 + speedBonus;
+      if (isCrit) pts = Math.round(pts * 1.25);
+      if (isLightning) pts *= 2;
+      if (ans.powerup === 'fire') pts *= 2;
+      p.score += pts;
+      p.correct++;
+      p.streak++;
+    } else {
+      p.wrong++;
+      if (ans.powerup !== 'water') p.streak = 0;
+    }
+
+    state.answers.push({
+      id: `${ans.q_index}_${ans.player_id}`,
+      q_index: ans.q_index,
+      player_id: ans.player_id,
+      choice: ans.choice,
+      is_correct: isCorrect,
+      points_earned: pts,
+      is_crit: isCrit
+    });
+
+    if (state.mode === 'supabase' && state.sbClient) {
+      try {
+        state.sbClient.from('arena_answers').upsert({ id: `${state.roomCode}_${ans.q_index}_${ans.player_id}`, room_code: state.roomCode, q_index: ans.q_index, player_id: ans.player_id, choice: String(ans.choice), is_correct: isCorrect, points_earned: pts, is_crit: isCrit });
+        state.sbClient.from('arena_players').upsert({ id: p.id, room_code: state.roomCode, name: p.name, avatar_id: p.avatar_id, score: p.score, correct: p.correct, wrong: p.wrong, streak: p.streak });
+      } catch (e) {}
+    }
+    if (q.type === 'open') renderHostQuestion();
+    else { updateHostTimerUI(); renderLiveLeaderboard(); }
+    broadcastHostSnapshot();
+  }
+
+  function revealLearningTime() {
+    clearInterval(state.hostTimerInterval);
+    state.phase = 'learning';
+    sfx.stopBGM();
+    sfx.correct();
+    renderHostQuestion();
+    broadcastHostSnapshot();
+  }
+
+  function togglePause() {
+    if (state.phase !== 'question') return;
+    state.paused = !state.paused;
+    $('btn-host-pause').textContent = state.paused ? '▶ Resume' : '⏸ Pause';
+    $('host-paused-badge').classList.toggle('hidden', !state.paused);
+    toast(state.paused ? 'Game Paused' : 'Game Resumed', state.paused ? 'gold' : 'emerald');
+    broadcastHostSnapshot();
+  }
+
+  function renderLiveLeaderboard() {
+    const ranked = getRankedPlayers().slice(0, 8);
+    const medals = ['🥇', '🥈', '🥉'];
+    $('host-live-lb').innerHTML = ranked.map((p, idx) => {
+      const av = getAvatar(p.avatar_id);
+      const aura = getStreakAuraClass(p.streak);
+      const isTop1 = idx === 0 && p.score > 0;
+      const delta = (typeof p.prevRank === 'number') ? (p.prevRank - idx) : 0;
+      p.prevRank = idx;
+      const deltaHtml = delta > 0 ? `<span class="rank-up">▲${delta}</span>` : delta < 0 ? `<span class="rank-down">▼${Math.abs(delta)}</span>` : '';
+      return `<div class="rounded-xl bg-black/35 border border-white/10 ${isTop1 ? 'leader-glow' : ''} px-2 py-1.5 flex items-center justify-between gap-2 transition-all duration-300">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 text-center leading-none">
+            <div class="font-game font-bold text-sm ${idx < 3 ? 'text-yellow-300' : 'text-emerald-300'}">${isTop1 ? '<span class="leader-crown-bob">👑</span>' : (medals[idx] || idx + 1)}</div>
+            ${deltaHtml}
+          </div>
+          <div class="w-8 h-8 rounded-full shrink-0 ${aura}">${av.svg}</div>
+          <div class="min-w-0">
+            <div class="font-game font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(p.name)}</div>
+            ${p.streak >= 2 ? `<div class="text-[10px] text-orange-300 font-bold">🔥 ${p.streak} Streak</div>` : ''}
+          </div>
+        </div>
+        <div class="font-game font-bold text-sm sm:text-base text-yellow-200 shrink-0">${p.score.toLocaleString()}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function endGame() {
+    clearInterval(state.hostTimerInterval);
+    document.body.classList.remove('lightning-mode');
+    state.phase = 'end';
+    showHostSubView('end');
+    sfx.stopBGM();
+    sfx.fanfare();
+    launchConfetti(3200);
+    renderPodiumAndTable();
+    broadcastHostSnapshot();
+  }
+
+  function renderPodiumAndTable() {
+    const ranked = getRankedPlayers();
+    const order = [ranked[1], ranked[0], ranked[2]]; // 2nd, 1st, 3rd
+    const heights = ['h-24 sm:h-32', 'h-32 sm:h-44', 'h-20 sm:h-28'];
+    const labels = ['2nd', '1st', '3rd'];
+    const pClasses = ['podium-2', 'podium-1', 'podium-3'];
+    const crowns = ['🥈', '👑', '🥉'];
+
+    const delays = ['0.45s', '0.9s', '0.1s'];
+    $('podium-stage').innerHTML = order.map((p, i) => {
+      if (!p) return `<div></div>`;
+      const av = getAvatar(p.avatar_id);
+      return `<div class="podium-reveal flex flex-col items-center" style="animation-delay:${delays[i]}">
+        <div class="text-2xl sm:text-3xl mb-1">${crowns[i]}</div>
+        <div class="w-16 h-16 sm:w-20 sm:h-20 mb-1 float-slow">${av.svg}</div>
+        <div class="font-game font-bold text-xs sm:text-base text-white truncate max-w-full">${escapeHtml(p.name)}</div>
+        <div class="font-game font-bold text-xs sm:text-sm text-yellow-300 mb-2">${p.score.toLocaleString()} pts</div>
+        <div class="w-full ${heights[i]} ${pClasses[i]} rounded-t-2xl flex items-start justify-center pt-2 font-game font-bold text-xl sm:text-2xl text-slate-900 shadow-lg">${labels[i]}</div>
+      </div>`;
+    }).join('');
+
+    $('host-final-table').innerHTML = ranked.map((p, i) => {
+      const av = getAvatar(p.avatar_id);
+      const total = p.correct + p.wrong;
+      const acc = total > 0 ? Math.round((p.correct / total) * 100) : 0;
+      return `<tr class="border-b border-white/10 hover:bg-white/5">
+        <td class="py-2.5 px-3 font-game font-bold text-yellow-200">#${i + 1}</td>
+        <td class="py-2.5 px-3 font-bold text-white flex items-center gap-2"><span class="w-7 h-7 inline-block">${av.svg}</span>${escapeHtml(p.name)}</td>
+        <td class="py-2.5 px-3 text-emerald-200">${av.name}</td>
+        <td class="py-2.5 px-3 text-center font-bold text-emerald-400">${p.correct}</td>
+        <td class="py-2.5 px-3 text-center font-bold text-rose-400">${p.wrong}</td>
+        <td class="py-2.5 px-3 text-center text-sky-200">${acc}%</td>
+        <td class="py-2.5 px-3 text-right font-game font-bold text-yellow-300">${p.score.toLocaleString()}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function exportScoresCSV() {
+    const ranked = getRankedPlayers();
+    const header = ['Rank', 'Challenger', 'Elemental Beast', 'Correct', 'Wrong', 'Accuracy %', 'Total Score'];
+    const rows = ranked.map((p, i) => {
+      const tot = p.correct + p.wrong;
+      const acc = tot ? Math.round((p.correct / tot) * 100) : 0;
+      return [i + 1, `"${p.name.replace(/"/g, '""')}"`, getAvatar(p.avatar_id).name, p.correct, p.wrong, acc, p.score];
+    });
+    downloadFile(`${state.quiz.title.replace(/\W+/g, '_')}_scores.csv`, [header.join(','), ...rows.map(r => r.join(','))].join('\n'), 'text/csv');
+    toast('Score sheet downloaded!', 'gold');
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ==================== 8. STUDENT VIEW LOGIC ==================== */
+  function renderStudentAvatarGrid() {
+    $('stu-avatar-grid').innerHTML = BEAST_AVATARS.map(av => {
+      const sel = state.stuAvatar === av.id;
+      return `<button type="button" data-av="${av.id}" class="rounded-2xl p-2 flex flex-col items-center gap-1 transition cursor-pointer ${sel ? 'bg-emerald-500/35 ring-2 ring-yellow-300 scale-105' : 'bg-black/35 border border-white/15 hover:bg-white/10'}">
+        <div class="w-12 h-12 sm:w-14 sm:h-14">${av.svg}</div>
+        <span class="text-[10px] font-bold text-white truncate w-full text-center">${av.name}</span>
+      </button>`;
+    }).join('');
+    $('stu-avatar-grid').querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => { sfx.click(); state.stuAvatar = btn.dataset.av; renderStudentAvatarGrid(); };
+    });
+  }
+
+  function joinAsStudent() {
+    const code = $('stu-code-input').value.trim().toUpperCase();
+    const name = $('stu-name-input').value.trim();
+    if (!code || !name) {
+      toast('Enter both the Game Code and your Seat # / Name!', 'rose');
+      return;
+    }
+    state.stuRoom = code;
+    state.stuName = name;
+    state.stuScore = 0; state.stuStreak = 0; state.stuCorrect = 0; state.stuWrong = 0;
+    state.stuPowerups = { fire: 1, water: 1, bolt: 1, leaf: 1 };
+    state.stuAnsweredQ = -1;
+    sfx.join();
+    $('student-join-card').classList.add('hidden');
+    $('student-wait-card').classList.remove('hidden');
+    $('student-play-card').classList.add('hidden');
+    $('student-end-card').classList.add('hidden');
+    $('stu-wait-avatar').innerHTML = getAvatar(state.stuAvatar).svg;
+    $('stu-wait-name').textContent = name;
+    $('stu-wait-room').textContent = code;
+    ensureSupabaseChannel(code);
+    broadcastLocal('JOIN', { room: code, id: state.stuId, name, avatar_id: state.stuAvatar });
+    if (state.mode === 'supabase' && state.sbClient) {
+      try { state.sbClient.from('arena_players').upsert({ id: state.stuId, room_code: code, name, avatar_id: state.stuAvatar, score: 0, correct: 0, wrong: 0, streak: 0 }); } catch (e) {}
+    }
+    enterFullscreenSafe();
+    toast('Connected to Arena! (Fullscreen active)', 'emerald');
+  }
+
+  function applySnapshotToStudent(snap) {
+    if (snap.phase === 'lobby') {
+      $('student-wait-card').classList.remove('hidden');
+      $('student-play-card').classList.add('hidden');
+      $('student-end-card').classList.add('hidden');
+      return;
+    }
+    const me = snap.leaderboard.find(p => p.id === state.stuId);
+    if (me) {
+      state.stuScore = me.score;
+      state.stuStreak = me.streak;
+      state.stuCorrect = me.correct;
+      state.stuWrong = me.wrong;
+      $('stu-hud-score').textContent = me.score.toLocaleString();
+      $('stu-hud-streak').textContent = me.streak;
+      const curRank = snap.leaderboard.findIndex(p => p.id === state.stuId) + 1;
+      const isLeader = curRank === 1 && me.score > 0;
+      $('stu-hud-bar').classList.toggle('leader-glow', isLeader);
+      $('stu-hud-name').innerHTML = `${isLeader ? '<span class="leader-crown-bob">👑</span> ' : ''}${escapeHtml(state.stuName)}`;
+      $('stu-hud-avatar').className = `w-10 h-10 shrink-0 rounded-full ${getStreakAuraClass(me.streak)}`;
+    }
+
+    if (snap.phase === 'end') {
+      $('student-wait-card').classList.add('hidden');
+      $('student-play-card').classList.add('hidden');
+      $('student-end-card').classList.remove('hidden');
+      const rank = snap.leaderboard.findIndex(p => p.id === state.stuId) + 1;
+      $('stu-end-avatar').innerHTML = getAvatar(state.stuAvatar).svg;
+      $('stu-end-avatar').className = `w-24 h-24 mx-auto mb-2 float-slow rounded-full ${getStreakAuraClass(state.stuStreak)}`;
+      $('student-end-card').classList.toggle('leader-glow', rank === 1);
+      $('stu-end-rank').innerHTML = rank === 1 ? '<span class="leader-crown-bob">👑</span> #1' : (rank > 0 ? `#${rank}` : 'Done!');
+      $('stu-end-name').textContent = state.stuName;
+      $('stu-end-correct').textContent = state.stuCorrect;
+      $('stu-end-wrong').textContent = state.stuWrong;
+      $('stu-end-score').textContent = state.stuScore.toLocaleString();
+      sfx.fanfare();
+      launchConfetti(rank <= 3 ? 2800 : 1400);
+      return;
+    }
+
+    $('student-wait-card').classList.add('hidden');
+    $('student-end-card').classList.add('hidden');
+    $('student-play-card').classList.remove('hidden');
+    $('stu-hud-avatar').innerHTML = getAvatar(state.stuAvatar).svg;
+    $('stu-hud-name').textContent = state.stuName;
+    $('stu-timer-text').textContent = Math.max(0, snap.timerLeft + state.stuBonusSec);
+    $('stu-q-label').textContent = `Question ${snap.qIndex + 1} / ${snap.totalQ}` + (snap.lightning ? ' ⚡ 2×!' : '');
+
+    if (snap.question) {
+      $('stu-q-text').textContent = snap.question.text;
+      if (snap.question.image) {
+        $('stu-q-img').src = snap.question.image;
+        $('stu-q-img-wrap').classList.remove('hidden');
+      } else $('stu-q-img-wrap').classList.add('hidden');
+
+      if (snap.phase === 'question' && state.stuAnsweredQ !== snap.qIndex) {
+        $('stu-status-banner').classList.add('hidden');
+        $('stu-answer-pad').classList.remove('hidden');
+        renderStudentAnswerPad(snap.question);
+      } else if (snap.phase === 'learning') {
+        $('stu-answer-pad').classList.add('hidden');
+        const banner = $('stu-status-banner');
+        banner.classList.remove('hidden', 'reveal-correct-card', 'reveal-wrong-card', 'reveal-pop');
+        void banner.offsetWidth;
+        const myAns = (snap.lastResults || []).find(r => r.player_id === state.stuId);
+        const rank = snap.leaderboard.findIndex(p => p.id === state.stuId) + 1;
+        if (myAns && myAns.is_correct) {
+          banner.classList.add('reveal-correct-card', 'reveal-pop');
+          $('stu-status-icon').textContent = myAns.is_crit ? '⚡' : '🎉';
+          $('stu-status-title').innerHTML = `${myAns.is_crit ? 'CRITICAL HIT! ' : 'CORRECT! '}<span class="text-yellow-300">+${myAns.points_earned.toLocaleString()} pts</span>`;
+          $('stu-status-sub').innerHTML = `Rank <strong>#${rank || '—'}</strong> • 🔥 Streak <strong>${state.stuStreak}</strong> • Watch the Smartboard for Learning Time!`;
+          if (state.stuRevealedQ !== snap.qIndex) {
+            state.stuRevealedQ = snap.qIndex;
+            sfx.crit();
+            triggerCritFX();
+            launchConfetti(1400);
+          }
+        } else if (myAns && !myAns.is_correct) {
+          banner.classList.add('reveal-wrong-card', 'reveal-pop');
+          $('stu-status-icon').textContent = '🛡️';
+          $('stu-status-title').textContent = 'Not quite! +0 pts';
+          $('stu-status-sub').innerHTML = `Rank <strong>#${rank || '—'}</strong> • Check the Smartboard to learn the answer!`;
+          if (state.stuRevealedQ !== snap.qIndex) {
+            state.stuRevealedQ = snap.qIndex;
+            sfx.wrong();
+          }
+        } else {
+          banner.classList.add('reveal-pop');
+          $('stu-status-icon').textContent = '⏰';
+          $('stu-status-title').textContent = "Time's Up!";
+          $('stu-status-sub').textContent = 'Look up at the Smartboard to see the class results.';
+        }
+      }
+    }
+    updatePowerupCountsUI();
+  }
+
+  function renderStudentAnswerPad(q) {
+    const pad = $('stu-answer-pad');
+    if (pad.dataset.qid === q.id) return;
+    pad.dataset.qid = q.id;
+    state.activePowerup = null;
+    state.stuBonusSec = 0;
+
+    if (q.type === 'open') {
+      pad.className = 'flex flex-col gap-2';
+      pad.innerHTML = `<input id="stu-open-input" class="arena-input font-quiz text-lg text-center" placeholder="Type your answer..." maxlength="40" />
+        <button id="btn-stu-open-send" class="gem-btn gem-leaf py-3.5 text-lg">Send Response 🚀</button>`;
+      $('btn-stu-open-send').onclick = () => {
+        const val = $('stu-open-input').value.trim();
+        if (!val) return;
+        submitStudentAnswer(val);
+      };
+      return;
+    }
+    const themes = ['gem-fire', 'gem-water', 'gem-bolt', 'gem-leaf'];
+    const icons = ['🔥', '💧', '⚡', '🍃'];
+    pad.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+    pad.innerHTML = q.options.map((opt, i) => `
+      <button data-choice="${i}" class="gem-btn ${themes[i % 4]} p-4 sm:p-5 font-quiz text-[clamp(1rem,2.6vw,1.4rem)] flex items-center gap-3 text-left min-h-[68px]">
+        <span class="gem-sweep"></span>${ELEM_WATERMARKS[i % 4]}
+        <span class="text-2xl">${icons[i % 4]}</span><span>${escapeHtml(opt)}</span>
+      </button>
+    `).join('');
+    pad.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => submitStudentAnswer(btn.dataset.choice);
+    });
+  }
+
+  function submitStudentAnswer(choice) {
+    state.stuAnsweredQ = parseInt($('stu-q-label').textContent.match(/\d+/)?.[0] || '1', 10) - 1;
+    broadcastLocal('ANSWER', {
+      room: state.stuRoom,
+      player_id: state.stuId,
+      q_index: state.stuAnsweredQ,
+      choice: String(choice),
+      powerup: state.activePowerup
+    });
+    sfx.crit();
+    triggerCritFX();
+    $('stu-answer-pad').classList.add('hidden');
+    $('stu-answer-pad').dataset.qid = '';
+    $('stu-status-banner').classList.remove('hidden');
+    $('stu-status-icon').textContent = '🔒';
+    $('stu-status-title').textContent = 'Answer Locked!';
+    $('stu-status-sub').textContent = 'Watch the Smartboard for the reveal & leaderboard!';
+  }
+
+  function updatePowerupCountsUI() {
+    ['fire', 'water', 'bolt', 'leaf'].forEach(k => {
+      $(`pu-cnt-${k}`).textContent = `x${state.stuPowerups[k] || 0}`;
+    });
+  }
+
+  /* ==================== 9. TEACHER REMOTE LOGIC ==================== */
+  function executeRemoteCommand(cmd) {
+    if (cmd === 'start') {
+      if (state.phase === 'lobby' || state.phase === 'end') startBattle();
+      else startQuestion(state.qIndex + 1);
+    } else if (cmd === 'pause') {
+      togglePause();
+    } else if (cmd === 'learn') {
+      revealLearningTime();
+    } else if (cmd === 'end') {
+      endGame();
+    } else if (cmd === 'time_plus') {
+      state.timerLeft += 5; updateHostTimerUI(); broadcastHostSnapshot();
+    } else if (cmd === 'time_minus') {
+      state.timerLeft = Math.max(1, state.timerLeft - 5); updateHostTimerUI(); broadcastHostSnapshot();
+    } else if (cmd === 'mute') {
+      toggleAudio();
+    }
+  }
+
+  function applySnapshotToRemote(snap) {
+    $('rem-phase-badge').textContent = snap.phase.toUpperCase() + (snap.paused ? ' (PAUSED)' : '');
+    $('rem-q-stat').textContent = `${Math.min(snap.qIndex + 1, snap.totalQ)}/${snap.totalQ}`;
+    $('rem-p-stat').textContent = snap.playerCount;
+    $('rem-a-stat').textContent = snap.answeredCount;
+  }
+
+  /* ==================== 10. QUIZ STUDIO & UNIVERSAL IMPORTER ==================== */
+  function renderQuizStudio() {
+    syncQuizMetaUI();
+    const list = $('studio-questions-list');
+    list.innerHTML = state.quiz.questions.map((q, idx) => `
+      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3" data-qcard="${idx}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/40 font-game font-bold text-sm text-emerald-100">Q${idx + 1}</span>
+            <select data-field="type" data-idx="${idx}" class="arena-input !w-auto !py-1.5 !text-xs font-bold">
+              <option value="mc" ${q.type==='mc'?'selected':''}>Multiple Choice</option>
+              <option value="tf" ${q.type==='tf'?'selected':''}>True / False</option>
+              <option value="open" ${q.type==='open'?'selected':''}>Open Response / Poll</option>
+            </select>
+            <label class="text-xs text-emerald-200 flex items-center gap-1">
+              <span>⏱</span>
+              <input data-field="time" data-idx="${idx}" type="number" min="5" max="120" value="${q.time || 20}" class="arena-input !w-14 !py-1 !px-2 text-center text-xs font-bold" />
+              <span>s</span>
+            </label>
+          </div>
+          <div class="flex gap-1.5">
+            <label class="gem-btn gem-water px-2.5 py-1.5 text-xs cursor-pointer">
+              <span>🖼️ Image</span>
+              <input data-imgupload="${idx}" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button data-delq="${idx}" class="gem-btn gem-fire px-2.5 py-1.5 text-xs">🗑 Delete</button>
+          </div>
+        </div>
+
+        <input data-field="text" data-idx="${idx}" class="arena-input font-semibold" value="${escapeHtml(q.text)}" placeholder="Type your question here... (Paste image with Ctrl+V)" />
+
+        ${q.image ? `<div class="flex items-center gap-3 bg-black/30 p-2 rounded-xl"><img src="${q.image}" class="h-20 rounded-lg object-contain" /><button data-delimg="${idx}" class="text-xs text-rose-300 font-bold underline cursor-pointer bg-transparent border-0">Remove image</button></div>` : ''}
+
+        ${q.type !== 'open' ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${(q.type === 'tf' ? ['True', 'False'] : q.options).map((opt, oi) => `
+              <div class="flex items-center gap-2 bg-black/25 rounded-xl p-1.5 border ${String(q.answer)===String(oi) ? 'border-emerald-400' : 'border-white/10'}">
+                <input type="radio" name="correct_${idx}" data-correct="${idx}" value="${oi}" ${String(q.answer)===String(oi)?'checked':''} class="accent-emerald-400 w-4 h-4 ml-1 cursor-pointer" title="Mark correct answer" />
+                <input data-opt="${idx}_${oi}" class="arena-input !py-1.5 !text-sm" value="${escapeHtml(opt)}" ${q.type==='tf'?'readonly':''} />
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="text-xs text-sky-200/85 bg-sky-950/40 rounded-xl p-2 border border-sky-400/25">Students type any word or short answer — all responses appear live on the Smartboard!</div>`}
+
+        <input data-field="explanation" data-idx="${idx}" class="arena-input !text-xs" value="${escapeHtml(q.explanation || '')}" placeholder="Learning Time tip / explanation (shown after reveal)" />
+      </div>
+    `).join('');
+
+    // Wire inputs
+    list.querySelectorAll('[data-field]').forEach(el => {
+      el.onchange = () => {
+        const i = +el.dataset.idx, f = el.dataset.field;
+        if (f === 'type') {
+          state.quiz.questions[i].type = el.value;
+          if (el.value === 'tf') { state.quiz.questions[i].options = ['True', 'False']; state.quiz.questions[i].answer = '0'; }
+          else if (el.value === 'mc' && state.quiz.questions[i].options.length < 4) { state.quiz.questions[i].options = ['Option A', 'Option B', 'Option C', 'Option D']; state.quiz.questions[i].answer = '0'; }
+          renderQuizStudio();
+        } else {
+          state.quiz.questions[i][f] = f === 'time' ? parseInt(el.value, 10) || 20 : el.value;
+        }
+        saveQuiz();
+      };
+    });
+    list.querySelectorAll('[data-opt]').forEach(el => {
+      el.onchange = () => {
+        const [i, oi] = el.dataset.opt.split('_').map(Number);
+        state.quiz.questions[i].options[oi] = el.value;
+        saveQuiz();
+      };
+    });
+    list.querySelectorAll('[data-correct]').forEach(el => {
+      el.onchange = () => { state.quiz.questions[+el.dataset.correct].answer = el.value; saveQuiz(); renderQuizStudio(); };
+    });
+    list.querySelectorAll('[data-delq]').forEach(btn => {
+      btn.onclick = () => { state.quiz.questions.splice(+btn.dataset.delq, 1); saveQuiz(); renderQuizStudio(); };
+    });
+    list.querySelectorAll('[data-delimg]').forEach(btn => {
+      btn.onclick = () => { state.quiz.questions[+btn.dataset.delimg].image = ''; saveQuiz(); renderQuizStudio(); };
+    });
+    list.querySelectorAll('[data-imgupload]').forEach(inp => {
+      inp.onchange = ev => {
+        const file = ev.target.files?.[0];
+        if (file) compressImageFile(file, dataUrl => { state.quiz.questions[+inp.dataset.imgupload].image = dataUrl; saveQuiz(); renderQuizStudio(); });
+      };
+    });
+    // Paste image support on question cards
+    list.querySelectorAll('[data-qcard]').forEach(card => {
+      card.addEventListener('paste', ev => {
+        const item = Array.from(ev.clipboardData?.items || []).find(it => it.type.startsWith('image/'));
+        if (item) {
+          ev.preventDefault();
+          const file = item.getAsFile();
+          compressImageFile(file, dataUrl => {
+            state.quiz.questions[+card.dataset.qcard].image = dataUrl;
+            saveQuiz(); renderQuizStudio(); toast('Image pasted into question!', 'emerald');
+          });
+        }
+      });
+    });
+  }
+
+  function compressImageFile(file, cb) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 640;
+        const scale = Math.min(1, maxW / img.width);
+        const c = document.createElement('canvas');
+        c.width = img.width * scale; c.height = img.height * scale;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleFileImport(file) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    try {
+      if (ext === 'json') {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data.questions)) state.quiz = data;
+        else if (Array.isArray(data)) state.quiz.questions = data;
+        saveQuiz(); renderQuizStudio(); toast(`Imported ${state.quiz.questions.length} questions from JSON!`, 'gold');
+        return;
+      }
+      if ((ext === 'xlsx' || ext === 'xls' || ext === 'csv') && typeof XLSX !== 'undefined') {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        const qs = rows.map((r, i) => {
+          const text = r.Question || r.question || r.Prompt || r.Q || Object.values(r)[0] || '';
+          const typeRaw = String(r.Type || r.type || '').toLowerCase();
+          const type = typeRaw.includes('true') || typeRaw === 'tf' ? 'tf' : typeRaw.includes('open') ? 'open' : 'mc';
+          const options = type === 'tf' ? ['True', 'False'] : [r.A || r.OptionA || '', r.B || r.OptionB || '', r.C || r.OptionC || '', r.D || r.OptionD || ''].filter(x => x !== '');
+          let ans = String(r.Answer || r.answer || '0').trim().toUpperCase();
+          if (ans === 'A') ans = '0'; else if (ans === 'B') ans = '1'; else if (ans === 'C') ans = '2'; else if (ans === 'D') ans = '3';
+          return { id: 'imp_' + Date.now() + '_' + i, type, text: String(text), options: options.length ? options : ['Option A', 'Option B'], answer: ans || '0', time: parseInt(r.Time || r.time, 10) || 20, image: '', explanation: String(r.Explanation || r.explanation || '') };
+        }).filter(q => q.text.trim().length > 0);
+        if (qs.length) { state.quiz.questions = qs; state.quiz.title = file.name.replace(/\.[^.]+$/, ''); saveQuiz(); renderQuizStudio(); toast(`Imported ${qs.length} questions!`, 'gold'); return; }
+      }
+      let rawText = '';
+      if (ext === 'docx' && typeof mammoth !== 'undefined') {
+        const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        rawText = res.value;
+      } else if (ext === 'pdf' && typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const tc = await page.getTextContent();
+          rawText += tc.items.map(it => it.str).join(' ') + '\n';
+        }
+      } else {
+        rawText = await file.text();
+      }
+      const parsed = parseFreeformQuizText(rawText);
+      if (parsed.length) {
+        state.quiz.questions = parsed;
+        state.quiz.title = file.name.replace(/\.[^.]+$/, '');
+        saveQuiz(); renderQuizStudio();
+        toast(`Converted ${parsed.length} questions! Please review answers.`, 'gold');
+      } else {
+        toast('Could not detect questions — try our CSV/Excel format!', 'rose');
+      }
+    } catch (e) {
+      toast('Import error: ' + (e.message || 'Check file format'), 'rose');
+    }
+  }
+
+  function parseFreeformQuizText(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const qs = [];
+    let cur = null;
+    const flush = () => { if (cur && cur.text) { if (cur.options.length < 2) { cur.type = 'open'; } qs.push(cur); } };
+    for (const line of lines) {
+      if (/^(\d+[\.\)]|Q\d+[:\.])/i.test(line)) {
+        flush();
+        cur = { id: 'imp_' + Date.now() + '_' + qs.length, type: 'mc', text: line.replace(/^(\d+[\.\)]|Q\d+[:\.])\s*/i, ''), options: [], answer: '0', time: 20, image: '', explanation: '' };
+      } else if (cur && /^[A-D][\.\)]/i.test(line)) {
+        cur.options.push(line.replace(/^[A-D][\.\)]\s*/i, ''));
+      } else if (cur && /^(ans|answer)[:\s]/i.test(line)) {
+        const m = line.match(/[A-D0-3]/i);
+        if (m) {
+          const map = { A: '0', B: '1', C: '2', D: '3' };
+          cur.answer = map[m[0].toUpperCase()] ?? m[0];
+        }
+      } else if (cur && cur.options.length === 0) {
+        cur.text += ' ' + line;
+      }
+    }
+    flush();
+    return qs;
+  }
+
+  /* ==================== 11. EVENT WIRING & INIT ==================== */
+  function enterFullscreenSafe() {
+    try {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  function toggleAudio() {
+    const m = sfx.toggleMute();
+    $('audio-icon').textContent = m ? '🔇' : '🔊';
+    $('audio-label').textContent = m ? 'Muted' : 'SFX On';
+    if (!m && state.view === 'host' && state.phase === 'lobby') sfx.startBGM('lobby');
+  }
+
+  function initEvents() {
+    $('btn-home-logo').onclick = () => switchView('home');
+    $('btn-nav-home').onclick = () => switchView('home');
+    $('btn-fullscreen-toggle').onclick = () => {
+      if (!document.fullscreenElement) enterFullscreenSafe();
+      else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    };
+    $('btn-audio-toggle').onclick = () => { $('audio-popover').classList.toggle('hidden'); };
+    $('btn-close-audio-pop').onclick = () => $('audio-popover').classList.add('hidden');
+    $('btn-audio-mute-all').onclick = toggleAudio;
+    $('slider-bgm-vol').oninput = e => {
+      sfx.bgmVol = e.target.value / 100;
+      $('bgm-vol-val').textContent = `${e.target.value}%`;
+      if (sfx.bgmVol > 0 && !sfx.muted && state.view === 'host' && state.phase === 'lobby') sfx.startBGM('lobby');
+    };
+    $('slider-sfx-vol').oninput = e => {
+      sfx.sfxVol = e.target.value / 100;
+      $('sfx-vol-val').textContent = `${e.target.value}%`;
+    };
+    $('slider-sfx-vol').onchange = () => sfx.click();
+    $('go-host').onclick = () => switchView('host');
+    $('go-student').onclick = () => switchView('student');
+    $('go-remote').onclick = () => switchView('remote');
+    $('go-studio').onclick = () => switchView('studio');
+    $('btn-home-quick-edit').onclick = () => switchView('studio');
+    $('btn-host-open-studio').onclick = () => switchView('studio');
+
+    // Host
+    $('btn-host-add-bots').onclick = addDemoBots;
+    $('btn-host-start').onclick = startBattle;
+    $('btn-host-new-code').onclick = () => { state.roomCode = genCode(); ensureSupabaseChannel(state.roomCode); syncHostLobbyUI(); toast('New room code generated!', 'sky'); };
+    $('btn-host-clear-players').onclick = () => { state.players = []; renderPlayersGrid(); broadcastHostSnapshot(); };
+    $('btn-host-pause').onclick = togglePause;
+    $('btn-host-learning').onclick = revealLearningTime;
+    $('btn-host-next').onclick = () => startQuestion(state.qIndex + 1);
+    $('btn-host-end').onclick = () => showConfirm('End Game Now?', 'Show the Champion Podium and record final scores?', endGame);
+    $('btn-export-scores').onclick = exportScoresCSV;
+    $('btn-play-again').onclick = startBattle;
+    $('btn-end-to-lobby').onclick = () => { state.phase = 'lobby'; syncHostLobbyUI(); sfx.startBGM('lobby'); broadcastHostSnapshot(); };
+
+    // Remote QR Modal
+    const openRemModal = () => {
+      $('modal-rem-code').textContent = state.roomCode;
+      $('modal-rem-pin').textContent = state.remotePin;
+      renderQR($('remote-qr-box'), `${getJoinBaseUrl()}#remote=${state.roomCode}&pin=${state.remotePin}`);
+      $('modal-remote-qr').classList.remove('hidden');
+    };
+    $('btn-host-remote-qr').onclick = openRemModal;
+    $('btn-host-remote-qr2').onclick = openRemModal;
+    $('btn-close-remote-modal').onclick = () => $('modal-remote-qr').classList.add('hidden');
+    $('btn-modal-open-remote').onclick = () => { $('modal-remote-qr').classList.add('hidden'); switchView('remote'); };
+
+    // Student
+    $('btn-stu-join').onclick = joinAsStudent;
+    $('btn-stu-leave').onclick = () => { $('student-wait-card').classList.add('hidden'); $('student-join-card').classList.remove('hidden'); };
+    $('btn-stu-back-home').onclick = () => switchView('home');
+    $('stu-powerup-bar').querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        const pu = btn.dataset.pu;
+        if ((state.stuPowerups[pu] || 0) <= 0) { toast('No charges left!', 'rose'); return; }
+        state.stuPowerups[pu]--;
+        state.activePowerup = pu;
+        sfx.powerup();
+        if (pu === 'leaf') {
+          state.stuBonusSec += 5;
+          showBurst('🍃 +5 SEC!', 'FLORA FREEZE', 'text-emerald-300');
+        } else if (pu === 'bolt') {
+          const padBtns = Array.from($('stu-answer-pad').querySelectorAll('button')).slice(0, 2);
+          padBtns.forEach(b => { b.disabled = true; b.style.opacity = '0.28'; });
+          showBurst('⚡ 50/50 ZAP!', 'Options cleared', 'text-yellow-300');
+        } else if (pu === 'fire') {
+          showBurst('🔥 2× SURGE!', 'Double points active', 'text-orange-300');
+        } else if (pu === 'water') {
+          showBurst('💧 TIDE SHIELD!', 'Streak protected', 'text-sky-300');
+        }
+        updatePowerupCountsUI();
+      };
+    });
+
+    // Remote
+    $('btn-rem-connect').onclick = () => {
+      const code = $('rem-code-input').value.trim().toUpperCase();
+      const pin = $('rem-pin-input').value.trim();
+      if (!code || !pin) { toast('Enter room code and PIN!', 'rose'); return; }
+      state.remRoom = code; state.remConnected = true;
+      $('rem-room-label').textContent = code;
+      $('remote-login-card').classList.add('hidden');
+      $('remote-panel').classList.remove('hidden');
+      ensureSupabaseChannel(code);
+      if (code === state.roomCode) applySnapshotToRemote(buildHostSnapshot());
+      toast('Remote Ready!', 'gold');
+    };
+    const sendRem = cmd => {
+      if (state.remRoom === state.roomCode) executeRemoteCommand(cmd);
+      broadcastLocal('REMOTE_CMD', { room: state.remRoom, pin: $('rem-pin-input').value.trim(), cmd });
+      toast(`Sent: ${cmd.replace('_', ' ')}`, 'sky');
+    };
+    $('rem-cmd-start').onclick = () => sendRem('start');
+    $('rem-cmd-pause').onclick = () => sendRem('pause');
+    $('rem-cmd-learn').onclick = () => sendRem('learn');
+    $('rem-cmd-time-plus').onclick = () => sendRem('time_plus');
+    $('rem-cmd-time-minus').onclick = () => sendRem('time_minus');
+    $('rem-cmd-mute').onclick = () => sendRem('mute');
+    $('rem-cmd-end').onclick = () => sendRem('end');
+
+    // Studio tabs
+    $('tab-quiz-editor').onclick = () => { $('panel-quiz-editor').classList.remove('hidden'); $('panel-supabase').classList.add('hidden'); $('panel-supabase').classList.remove('flex'); };
+    $('tab-supabase').onclick = () => { $('panel-quiz-editor').classList.add('hidden'); $('panel-supabase').classList.remove('hidden'); $('panel-supabase').classList.add('flex'); };
+    $('studio-quiz-title').onchange = e => { state.quiz.title = e.target.value.trim() || 'Untitled Quiz'; saveQuiz(); };
+    $('btn-add-question').onclick = () => {
+      state.quiz.questions.push({ id: 'q_' + Date.now(), type: 'mc', text: 'New Question', options: ['Option A', 'Option B', 'Option C', 'Option D'], answer: '0', time: 20, image: '', explanation: '' });
+      saveQuiz(); renderQuizStudio(); toast('Question added!', 'emerald');
+    };
+    $('file-import-input').onchange = e => { const f = e.target.files?.[0]; if (f) handleFileImport(f); e.target.value = ''; };
+    $('btn-export-json').onclick = () => { downloadFile(`${state.quiz.title.replace(/\W+/g,'_')}.json`, JSON.stringify(state.quiz, null, 2), 'application/json'); toast('Quiz JSON exported!', 'gold'); };
+    $('btn-export-csv-quiz').onclick = () => {
+      const hdr = 'Question,Type,A,B,C,D,Answer,Time,Explanation';
+      const rows = state.quiz.questions.map(q => [
+        `"${q.text.replace(/"/g,'""')}"`, q.type,
+        `"${(q.options[0]||'').replace(/"/g,'""')}"`, `"${(q.options[1]||'').replace(/"/g,'""')}"`,
+        `"${(q.options[2]||'').replace(/"/g,'""')}"`, `"${(q.options[3]||'').replace(/"/g,'""')}"`,
+        q.answer, q.time || 20, `"${(q.explanation||'').replace(/"/g,'""')}"`
+      ].join(','));
+      downloadFile(`${state.quiz.title.replace(/\W+/g,'_')}.csv`, [hdr, ...rows].join('\n'), 'text/csv');
+      toast('Quiz CSV exported!', 'gold');
+    };
+
+    // Supabase config
+    $('btn-copy-sql').onclick = () => {
+      const txt = $('sb-sql-block').textContent;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => toast('SQL copied!', 'gold')).catch(() => fallbackCopy(txt));
+      else fallbackCopy(txt);
+    };
+    $('btn-sb-save').onclick = () => {
+      const url = $('sb-url-input').value.trim(), key = $('sb-key-input').value.trim();
+      if (!url || !key) { toast('Paste both URL and Anon Key!', 'rose'); return; }
+      try {
+        localStorage.setItem('eba_sb_cfg', JSON.stringify({ url, key }));
+        if (window.supabase) {
+          state.sbClient = window.supabase.createClient(url, key);
+          state.mode = 'supabase';
+          $('conn-badge-text').textContent = 'Supabase Live';
+          ensureSupabaseChannel(state.roomCode);
+          $('sb-status-text').textContent = '✅ Connected to Supabase Live Mode';
+          toast('Supabase Live Mode enabled!', 'gold');
+        }
+      } catch (e) { toast('Could not initialize Supabase client', 'rose'); }
+    };
+    $('btn-sb-clear').onclick = () => {
+      state.mode = 'local'; state.sbClient = null;
+      try { localStorage.removeItem('eba_sb_cfg'); } catch (e) {}
+      $('conn-badge-text').textContent = 'Local Demo Mode';
+      $('sb-status-text').textContent = 'Running in Local Demo Mode';
+      toast('Switched to Local Demo Mode', 'sky');
+    };
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('SQL copied!', 'gold'); } catch (e) {}
+    ta.remove();
+  }
+
+
+  /* ==================== 12. SINGLE TOUCH & SPLIT-SCREEN TEAM BATTLE ENGINE ==================== */
+  const TEAM_PRESETS = [
+    { key: 'fire',  name: 'Fire Squad',  icon: '🔥', cls: 'team-lane-fire',  gem: 'gem-fire',  color: '#fb923c', avatar: 'ember-fox' },
+    { key: 'water', name: 'Tide Squad',  icon: '💧', cls: 'team-lane-water', gem: 'gem-water', color: '#38bdf8', avatar: 'tide-dragon' },
+    { key: 'bolt',  name: 'Volt Squad',  icon: '⚡', cls: 'team-lane-bolt',  gem: 'gem-bolt',  color: '#fde047', avatar: 'volt-lynx' },
+    { key: 'leaf',  name: 'Flora Squad', icon: '🍃', cls: 'team-lane-leaf',  gem: 'gem-leaf',  color: '#4ade80', avatar: 'flora-owl' }
+  ];
+
+  const localBattle = {
+    count: 2,
+    shuffle: true,
+    allowFog: true,
+    qIndex: 0,
+    phase: 'question', // question | revealed | end
+    paused: false,
+    timerLeft: 20,
+    timerId: null,
+    qStartTs: 0,
+    teams: [] // {id, preset, score, correct, wrong, streak, locked, choice, isCorrect, isCrit, earned, activePU, fogged, powerups, optOrder}
+  };
+
+  function startLocalBattle(count) {
+    if (!state.quiz.questions.length) {
+      toast('Add at least 1 question in Quiz Studio first!', 'rose');
+      return;
+    }
+    $('modal-local-modes').classList.add('hidden');
+    localBattle.count = count;
+    localBattle.shuffle = $('opt-local-shuffle').checked;
+    localBattle.allowFog = $('opt-local-fog').checked;
+    localBattle.qIndex = 0;
+    localBattle.paused = false;
+    localBattle.teams = Array.from({ length: count }, (_, i) => ({
+      id: i,
+      preset: count === 1 ? { ...TEAM_PRESETS[3], name: 'Solo Challenger', icon: '🌟' } : TEAM_PRESETS[i],
+      score: 0, correct: 0, wrong: 0, streak: 0,
+      locked: false, choice: null, isCorrect: false, isCrit: false, earned: 0,
+      activePU: null, fogged: false,
+      powerups: { fire: 1, water: 1, bolt: 1, fog: count > 1 && localBattle.allowFog ? 1 : 0 },
+      optOrder: []
+    }));
+
+    switchView('local-battle');
+    $('local-play-stage').classList.remove('hidden');
+    $('local-end-view').classList.add('hidden');
+    $('local-tug-bar').classList.toggle('hidden', count !== 2);
+    updateLocalTugBar();
+    runCountdownSequence(() => startLocalQuestion(0));
+  }
+
+  function startLocalQuestion(idx) {
+    clearInterval(localBattle.timerId);
+    if (idx >= state.quiz.questions.length) { endLocalBattle(); return; }
+    localBattle.qIndex = idx;
+    localBattle.phase = 'question';
+    localBattle.paused = false;
+    $('btn-local-pause').textContent = '⏸';
+    const q = state.quiz.questions[idx];
+    const isLightning = state.lightningEnabled && state.quiz.questions.length >= 2 && idx >= state.quiz.questions.length - 2;
+    document.body.classList.toggle('lightning-mode', isLightning);
+    if (isLightning) { showBurst('⚡ LIGHTNING 2×!', 'DOUBLE POINTS', 'text-yellow-300'); sfx.crit(); triggerCritFX(); }
+
+    localBattle.timerLeft = Math.max(5, parseInt(q.time, 10) || state.defaultTime);
+    localBattle.qStartTs = Date.now();
+
+    localBattle.teams.forEach(t => {
+      t.locked = false; t.choice = null; t.isCorrect = false; t.isCrit = false; t.earned = 0; t.activePU = null; t.fogged = false;
+      const baseIdx = q.type === 'open' ? [] : q.options.map((_, i) => i);
+      if (localBattle.shuffle && q.type === 'mc' && localBattle.count > 1) {
+        for (let i = baseIdx.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [baseIdx[i], baseIdx[j]] = [baseIdx[j], baseIdx[i]];
+        }
+      }
+      t.optOrder = baseIdx;
+    });
+
+    $('local-q-badge').textContent = `Q${idx + 1}/${state.quiz.questions.length}`;
+    $('local-lightning-badge').classList.toggle('hidden', !isLightning);
+    $('local-q-text').textContent = q.text;
+    if (q.image) { $('local-q-img').src = q.image; $('local-q-img').classList.remove('hidden'); }
+    else $('local-q-img').classList.add('hidden');
+
+    renderLocalTeamsGrid();
+    updateLocalTimerUI();
+    sfx.startBGM(isLightning ? 'urgent' : 'battle');
+
+    localBattle.timerId = setInterval(() => {
+      if (localBattle.paused || localBattle.phase !== 'question') return;
+      localBattle.timerLeft--;
+      updateLocalTimerUI();
+      if (localBattle.timerLeft <= 5 && localBattle.timerLeft > 0) {
+        sfx.countdownTick(true);
+        if (sfx.bgmMode !== 'urgent') sfx.startBGM('urgent');
+      }
+      if (localBattle.timerLeft <= 0) {
+        clearInterval(localBattle.timerId);
+        revealLocalQuestion();
+      }
+    }, 1000);
+  }
+
+  function updateLocalTimerUI() {
+    const q = state.quiz.questions[localBattle.qIndex];
+    const maxT = Math.max(5, parseInt(q?.time, 10) || state.defaultTime);
+    $('local-timer-text').textContent = Math.max(0, localBattle.timerLeft);
+    const arc = $('local-timer-arc');
+    if (arc) {
+      const ratio = Math.max(0, Math.min(1, localBattle.timerLeft / maxT));
+      arc.setAttribute('stroke-dashoffset', String(169.65 * (1 - ratio)));
+      arc.setAttribute('stroke', localBattle.timerLeft <= 5 ? '#fb7185' : localBattle.timerLeft <= maxT * 0.45 ? '#facc15' : '#4ade80');
+    }
+  }
+
+  function updateLocalTugBar() {
+    if (localBattle.count !== 2) return;
+    const s0 = Math.max(100, localBattle.teams[0].score);
+    const s1 = Math.max(100, localBattle.teams[1].score);
+    const pct0 = Math.round((s0 / (s0 + s1)) * 100);
+    $('local-tug-left').style.width = `${pct0}%`;
+    $('local-tug-right').style.width = `${100 - pct0}%`;
+  }
+
+  function renderLocalTeamsGrid() {
+    const grid = $('local-teams-grid');
+    const c = localBattle.count;
+    grid.className = c === 1
+      ? 'flex-1 min-h-0 grid grid-cols-1 gap-2.5 overflow-hidden max-w-4xl w-full mx-auto'
+      : c === 2
+        ? 'flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-hidden'
+        : c === 3
+          ? 'flex-1 min-h-0 grid grid-cols-1 md:grid-cols-3 gap-2.5 overflow-hidden'
+          : 'flex-1 min-h-0 grid grid-cols-2 md:grid-cols-4 gap-2 overflow-hidden';
+
+    const q = state.quiz.questions[localBattle.qIndex];
+    const themes = ['gem-fire', 'gem-water', 'gem-bolt', 'gem-leaf'];
+    const icons = ['🔥', '💧', '⚡', '🍃'];
+
+    const maxTeamScore = Math.max(0, ...localBattle.teams.map(x => x.score));
+    grid.innerHTML = localBattle.teams.map(t => {
+      const av = getAvatar(t.preset.avatar);
+      const isLeader = localBattle.count > 1 && maxTeamScore > 0 && t.score === maxTeamScore;
+      const optCols = q.type === 'tf' ? (c >= 3 ? 'grid-cols-1' : 'grid-cols-2') : (c >= 3 ? 'grid-cols-1' : 'grid-cols-2 grid-rows-2');
+
+      let bodyHtml = '';
+      if (q.type === 'open') {
+        bodyHtml = `<div class="team-opts-grid grid-cols-1">
+          <button data-lteam="${t.id}" data-lchoice="open_ok" class="gem-btn gem-leaf font-quiz text-base sm:text-xl flex items-center justify-center gap-2">
+            <span class="gem-sweep"></span>✅ Answered Correctly! (+pts)
+          </button>
+        </div>`;
+      } else {
+        bodyHtml = `<div class="team-opts-grid ${optCols}">
+          ${t.optOrder.map((origIdx, dispIdx) => `
+            <button data-lteam="${t.id}" data-lchoice="${origIdx}" class="gem-btn ${themes[origIdx % 4]} font-quiz text-[clamp(0.85rem,1.9vw,1.3rem)] flex items-center justify-center gap-1.5 text-center leading-tight">
+              <span class="gem-sweep"></span>${ELEM_WATERMARKS[origIdx % 4]}
+              <span class="relative z-10">${icons[origIdx % 4]} ${escapeHtml(q.options[origIdx])}</span>
+            </button>
+          `).join('')}
+        </div>`;
+      }
+
+      let overlayHtml = '';
+      if (localBattle.phase === 'question' && t.locked) {
+        overlayHtml = `<div class="team-overlay">
+          <div class="text-4xl mb-1">🔒</div>
+          <div class="font-game font-bold text-xl sm:text-2xl text-yellow-200">LOCKED IN!</div>
+          <div class="text-xs text-emerald-200/85 mt-1">Waiting for other teams...</div>
+        </div>`;
+      } else if (localBattle.phase === 'revealed') {
+        if (t.isCorrect) {
+          overlayHtml = `<div class="team-overlay reveal-correct-card">
+            <div class="text-4xl mb-1">${t.isCrit ? '⚡' : '🎉'}</div>
+            <div class="font-game font-bold text-xl sm:text-2xl text-white">${t.isCrit ? 'CRITICAL HIT!' : 'CORRECT!'}</div>
+            <div class="font-game font-bold text-2xl sm:text-3xl text-yellow-300">+${t.earned.toLocaleString()}${localBattle.count===1 ? ' / 10 pts' : ''}</div>
+            <div class="text-xs text-emerald-100 mt-1">🔥 ${t.streak} Streak</div>
+          </div>`;
+        } else if (t.locked) {
+          overlayHtml = `<div class="team-overlay reveal-wrong-card">
+            <div class="text-4xl mb-1">${t.activePU === 'water' ? '🛡️' : '❌'}</div>
+            <div class="font-game font-bold text-xl sm:text-2xl text-white">${t.activePU === 'water' ? 'SHIELD SAVED!' : 'NOT QUITE'}</div>
+            <div class="text-xs text-rose-100 mt-1">Correct: <strong class="font-quiz">${q.type==='open' ? 'Open Poll' : escapeHtml(q.options[parseInt(q.answer,10)]||'')}</strong></div>
+          </div>`;
+        } else {
+          overlayHtml = `<div class="team-overlay">
+            <div class="text-3xl mb-1">⏰</div>
+            <div class="font-game font-bold text-lg text-yellow-200">TIME'S UP!</div>
+            <div class="text-xs text-emerald-100 mt-1">Correct: <strong class="font-quiz">${q.type==='open' ? 'Open Poll' : escapeHtml(q.options[parseInt(q.answer,10)]||'')}</strong></div>
+          </div>`;
+        }
+      }
+
+      const puBar = `<div class="grid ${c>1&&localBattle.allowFog?'grid-cols-4':'grid-cols-3'} gap-1 shrink-0 w-full">
+        <button data-lpu="${t.id}:fire"  class="gem-btn gem-fire py-1 px-1 text-[10px] sm:text-xs font-bold flex items-center justify-center gap-0.5" title="2x Surge" ${t.powerups.fire<=0||t.locked||localBattle.phase!=='question'?'disabled':''}>🔥<span>${t.powerups.fire}</span></button>
+        <button data-lpu="${t.id}:water" class="gem-btn gem-water py-1 px-1 text-[10px] sm:text-xs font-bold flex items-center justify-center gap-0.5" title="Tide Shield" ${t.powerups.water<=0||t.locked||localBattle.phase!=='question'?'disabled':''}>💧<span>${t.powerups.water}</span></button>
+        <button data-lpu="${t.id}:bolt"  class="gem-btn gem-bolt py-1 px-1 text-[10px] sm:text-xs font-bold flex items-center justify-center gap-0.5" title="50/50 Zap" ${t.powerups.bolt<=0||t.locked||localBattle.phase!=='question'||q.type!=='mc'?'disabled':''}>⚡<span>${t.powerups.bolt}</span></button>
+        ${c>1&&localBattle.allowFog?`<button data-lpu="${t.id}:fog" class="gem-btn gem-cosmic py-1 px-1 text-[10px] sm:text-xs font-bold flex items-center justify-center gap-0.5" title="Cosmic Fog" ${t.powerups.fog<=0||t.locked||localBattle.phase!=='question'?'disabled':''}>🌀<span>${t.powerups.fog}</span></button>`:''}
+      </div>`;
+
+      return `<div class="team-lane ${t.preset.cls} ${isLeader?'leader-glow':''} ${t.fogged?'team-fogged':''}" data-lanediv="${t.id}">
+        <div class="flex flex-col gap-1.5 shrink-0 border-b border-white/15 pb-2">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <div class="w-8 h-8 shrink-0 rounded-full ${getStreakAuraClass(t.streak)}">${av.svg}</div>
+              <div class="font-game font-bold text-xs sm:text-sm truncate" style="color:${t.preset.color}">${isLeader ? '<span class="leader-crown-bob">👑</span> ' : ''}${t.preset.icon} ${t.preset.name}</div>
+            </div>
+            <div class="px-2 py-0.5 rounded-lg bg-black/50 border border-yellow-300/40 font-game font-bold text-xs sm:text-sm text-yellow-200 shrink-0">
+              ${t.score.toLocaleString()}
+            </div>
+          </div>
+          ${t.streak>=2 ? `<div class="text-[10px] font-bold text-orange-300 text-center -mt-1">🔥 ${t.streak} Streak!</div>` : ''}
+          ${puBar}
+        </div>
+        ${bodyHtml}
+        ${overlayHtml}
+      </div>`;
+    }).join('');
+
+    // Multi-touch instant pointerdown handlers (independent per team!)
+    grid.querySelectorAll('[data-lchoice]').forEach(btn => {
+      btn.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        if (localBattle.phase !== 'question' || localBattle.paused) return;
+        const tid = +btn.dataset.lteam;
+        const t = localBattle.teams[tid];
+        if (!t || t.locked) return;
+        const choice = btn.dataset.lchoice;
+        const q = state.quiz.questions[localBattle.qIndex];
+        const elapsed = (Date.now() - localBattle.qStartTs) / 1000;
+        t.locked = true;
+        t.choice = choice;
+        t.isCorrect = q.type === 'open' ? true : String(choice) === String(q.answer);
+        t.isCrit = t.isCorrect && elapsed <= 3.5;
+        sfx.click();
+        renderLocalTeamsGrid();
+
+        // If all teams locked in (or Solo mode), immediately reveal!
+        if (localBattle.teams.every(x => x.locked)) {
+          clearInterval(localBattle.timerId);
+          setTimeout(revealLocalQuestion, 180);
+        }
+      });
+    });
+
+    // Independent team power-ups
+    grid.querySelectorAll('[data-lpu]').forEach(btn => {
+      btn.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        if (localBattle.phase !== 'question' || localBattle.paused) return;
+        const [tidStr, pu] = btn.dataset.lpu.split(':');
+        const t = localBattle.teams[+tidStr];
+        if (!t || t.locked || (t.powerups[pu] || 0) <= 0) return;
+        t.powerups[pu]--;
+        sfx.powerup();
+        if (pu === 'fire' || pu === 'water') {
+          t.activePU = pu;
+          toast(`${t.preset.name} activated ${pu === 'fire' ? '🔥 2× Surge!' : '💧 Shield!'}`, 'gold');
+          renderLocalTeamsGrid();
+        } else if (pu === 'bolt') {
+          const lane = grid.querySelector(`[data-lanediv="${t.id}"]`);
+          const q = state.quiz.questions[localBattle.qIndex];
+          let cleared = 0;
+          lane?.querySelectorAll('[data-lchoice]').forEach(b => {
+            if (cleared < 2 && String(b.dataset.lchoice) !== String(q.answer)) {
+              b.disabled = true; b.style.opacity = '0.22'; cleared++;
+            }
+          });
+          btn.disabled = true;
+          toast(`${t.preset.name} used ⚡ 50/50!`, 'sky');
+        } else if (pu === 'fog') {
+          localBattle.teams.forEach(o => { if (o.id !== t.id && !o.locked) o.fogged = true; });
+          renderLocalTeamsGrid();
+          toast(`${t.preset.name} cast 🌀 Cosmic Fog (3s)!`, 'gold');
+          setTimeout(() => {
+            localBattle.teams.forEach(o => { o.fogged = false; });
+            if (localBattle.phase === 'question') renderLocalTeamsGrid();
+          }, 3000);
+        }
+      });
+    });
+  }
+
+  function revealLocalQuestion() {
+    clearInterval(localBattle.timerId);
+    if (localBattle.phase === 'revealed') return;
+    localBattle.phase = 'revealed';
+    const q = state.quiz.questions[localBattle.qIndex];
+    const isLightning = state.lightningEnabled && state.quiz.questions.length >= 2 && localBattle.qIndex >= state.quiz.questions.length - 2;
+    let anyCorrect = false;
+    localBattle.teams.forEach(t => {
+      if (t.locked && t.isCorrect) {
+        anyCorrect = true;
+        let pts = 0;
+        const speedRatio = Math.max(0, Math.min(1, localBattle.timerLeft / Math.max(5, q.time || state.defaultTime)));
+        if (localBattle.count === 1) {
+          // Single Touch Mode: strictly 2 to 10 points based on speed, accuracy & bonuses
+          pts = 2 + Math.round(6 * speedRatio); // 2 to 8 base from speed
+          if (t.isCrit) pts += 1;
+          if (t.streak >= 2) pts += 1; // accuracy streak bonus
+          if (isLightning || t.activePU === 'fire') pts += 2;
+          pts = Math.min(10, Math.max(2, pts));
+        } else {
+          const speedBonus = Math.max(0, Math.round(500 * speedRatio));
+          pts = 1000 + speedBonus;
+          if (t.isCrit) pts = Math.round(pts * 1.25);
+          if (isLightning) pts *= 2;
+          if (t.activePU === 'fire') pts *= 2;
+        }
+        t.earned = pts; t.score += pts; t.correct++; t.streak++;
+        if (t.streak > 0 && t.streak % 2 === 0) t.powerups.bolt++; // Reward streak!
+      } else {
+        t.wrong++;
+        if (t.activePU !== 'water') t.streak = 0;
+      }
+    });
+    sfx.stopBGM();
+    if (anyCorrect) { sfx.crit(); triggerCritFX(); } else sfx.wrong();
+    renderLocalTeamsGrid();
+    updateLocalTugBar();
+  }
+
+  function endLocalBattle() {
+    clearInterval(localBattle.timerId);
+    document.body.classList.remove('lightning-mode');
+    localBattle.phase = 'end';
+    $('local-play-stage').classList.add('hidden');
+    $('local-end-view').classList.remove('hidden');
+    sfx.stopBGM(); sfx.fanfare(); launchConfetti(3200);
+
+    const ranked = [...localBattle.teams].sort((a, b) => b.score - a.score || b.correct - a.correct);
+    if (localBattle.count === 1) {
+      const t = ranked[0];
+      const tot = t.correct + t.wrong;
+      const acc = tot ? Math.round((t.correct / tot) * 100) : 0;
+      const tier = acc >= 90 ? 'S' : acc >= 75 ? 'A' : acc >= 55 ? 'B' : 'C';
+      $('local-end-title').textContent = `Rank ${tier} — ${t.score.toLocaleString()} pts`;
+      $('local-podium-stage').innerHTML = `<div class="col-span-3 flex flex-col items-center">
+        <div class="w-24 h-24 float-slow mb-2">${getAvatar(t.preset.avatar).svg}</div>
+        <div class="font-game font-bold text-6xl text-yellow-300 drop-shadow-[0_0_24px_rgba(250,204,21,0.7)]">${tier}</div>
+      </div>`;
+      $('local-solo-summary').classList.remove('hidden');
+      $('local-solo-summary').innerHTML = `
+        <div class="rounded-xl bg-black/40 p-2.5"><div class="text-[10px] text-emerald-300 font-bold uppercase">Correct</div><div class="font-game font-bold text-2xl text-emerald-400">${t.correct}</div></div>
+        <div class="rounded-xl bg-black/40 p-2.5"><div class="text-[10px] text-rose-300 font-bold uppercase">Wrong</div><div class="font-game font-bold text-2xl text-rose-400">${t.wrong}</div></div>
+        <div class="rounded-xl bg-black/40 p-2.5"><div class="text-[10px] text-sky-300 font-bold uppercase">Accuracy</div><div class="font-game font-bold text-2xl text-sky-300">${acc}%</div></div>
+        <div class="rounded-xl bg-black/40 p-2.5"><div class="text-[10px] text-yellow-300 font-bold uppercase">Score</div><div class="font-game font-bold text-2xl text-yellow-300">${t.score}/${state.quiz.questions.length*10}</div></div>`;
+    } else {
+      $('local-solo-summary').classList.add('hidden');
+      $('local-end-title').textContent = `${ranked[0].preset.icon} ${ranked[0].preset.name} Wins!`;
+      const order = [ranked[1], ranked[0], ranked[2]];
+      const heights = ['h-24 sm:h-32', 'h-32 sm:h-44', 'h-20 sm:h-28'];
+      const pClasses = ['podium-2', 'podium-1', 'podium-3'];
+      const labels = ['2nd', '1st', '3rd'];
+      const crowns = ['🥈', '👑', '🥉'];
+      const delays = ['0.45s', '0.9s', '0.1s'];
+      $('local-podium-stage').innerHTML = order.map((t, i) => {
+        if (!t) return `<div></div>`;
+        return `<div class="podium-reveal flex flex-col items-center" style="animation-delay:${delays[i]}">
+          <div class="text-2xl sm:text-3xl mb-1">${crowns[i]}</div>
+          <div class="w-16 h-16 sm:w-20 sm:h-20 mb-1 float-slow">${getAvatar(t.preset.avatar).svg}</div>
+          <div class="font-game font-bold text-xs sm:text-base text-white">${t.preset.icon} ${t.preset.name}</div>
+          <div class="font-game font-bold text-xs sm:text-sm text-yellow-300 mb-2">${t.score.toLocaleString()} pts</div>
+          <div class="w-full ${heights[i]} ${pClasses[i]} rounded-t-2xl flex items-start justify-center pt-2 font-game font-bold text-xl text-slate-900">${labels[i]}</div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  function wireLocalModeEvents() {
+    $('btn-home-local-modes').onclick = () => $('modal-local-modes').classList.remove('hidden');
+    $('btn-close-local-modal').onclick = () => $('modal-local-modes').classList.add('hidden');
+    $('modal-local-modes').querySelectorAll('[data-lmode]').forEach(btn => {
+      btn.onclick = () => startLocalBattle(parseInt(btn.dataset.lmode, 10));
+    });
+    $('btn-local-pause').onclick = () => {
+      localBattle.paused = !localBattle.paused;
+      $('btn-local-pause').textContent = localBattle.paused ? '▶' : '⏸';
+      toast(localBattle.paused ? 'Paused' : 'Resumed', 'gold');
+    };
+    $('btn-local-reveal').onclick = revealLocalQuestion;
+    $('btn-local-next').onclick = () => startLocalQuestion(localBattle.qIndex + 1);
+    $('btn-local-end').onclick = endLocalBattle;
+    $('btn-local-play-again').onclick = () => startLocalBattle(localBattle.count);
+    $('btn-local-change-mode').onclick = () => $('modal-local-modes').classList.remove('hidden');
+    $('btn-local-home').onclick = () => switchView('home');
+  }
+
+  function boot() {
+    $('header-crest').innerHTML = createArenaCrestSVG(42);
+    $('hero-crest').innerHTML = createArenaCrestSVG('100%');
+    initParticles();
+    initEvents();
+    wireLocalModeEvents();
+    syncQuizMetaUI();
+
+    // Load saved Supabase config if present
+    try {
+      const saved = JSON.parse(localStorage.getItem('eba_sb_cfg') || 'null');
+      if (saved?.url && saved?.key) {
+        $('sb-url-input').value = saved.url;
+        $('sb-key-input').value = saved.key;
+        if (window.supabase) {
+          state.sbClient = window.supabase.createClient(saved.url, saved.key);
+          state.mode = 'supabase';
+          $('conn-badge-text').textContent = 'Supabase Live';
+          $('sb-status-text').textContent = '✅ Connected to Supabase Live Mode';
+        }
+      }
+    } catch (e) {}
+
+    // Support URL hash auto-routing (#join=CODE or #remote=CODE&pin=1234)
+    const hash = location.hash.slice(1);
+    if (hash.startsWith('join=')) {
+      $('stu-code-input').value = hash.replace('join=', '').toUpperCase();
+      switchView('student');
+    } else if (hash.startsWith('remote=')) {
+      const params = new URLSearchParams(hash);
+      $('rem-code-input').value = (params.get('remote') || '').toUpperCase();
+      if (params.get('pin')) $('rem-pin-input').value = params.get('pin');
+      switchView('remote');
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+
+<!-- Modal: Local Smartboard Mode Picker (Single Touch / 2 / 3 / 4 Teams) -->
+<div id="modal-local-modes" class="hidden fixed inset-0 z-[92] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-lg text-center pop-in relative">
+    <button id="btn-close-local-modal" class="absolute top-3 right-3 gem-btn gem-obsidian w-9 h-9 text-sm">✕</button>
+    <div class="text-xs uppercase tracking-widest text-yellow-300 font-bold">Smartboard Touch Modes</div>
+    <h3 class="font-game font-bold text-2xl sm:text-3xl text-white mt-1">Choose Battle Setup</h3>
+    <p class="text-xs text-emerald-200/85 mt-1 mb-4">All teams answer simultaneously on independent split screens!</p>
+
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <button data-lmode="1" class="gem-btn gem-cosmic p-4 flex flex-col items-center gap-1">
+        <span class="gem-sweep"></span><span class="text-3xl">🌟</span>
+        <span class="text-base">Single Touch</span>
+        <span class="text-[11px] font-sans opacity-90">1 Solo Player</span>
+      </button>
+      <button data-lmode="2" class="gem-btn gem-fire p-4 flex flex-col items-center gap-1">
+        <span class="gem-sweep"></span><span class="text-3xl">🔥💧</span>
+        <span class="text-base">2 Teams Split</span>
+        <span class="text-[11px] font-sans opacity-90">50 / 50 Battle</span>
+      </button>
+      <button data-lmode="3" class="gem-btn gem-bolt p-4 flex flex-col items-center gap-1">
+        <span class="gem-sweep"></span><span class="text-3xl">🔥💧⚡</span>
+        <span class="text-base">3 Teams Split</span>
+        <span class="text-[11px] font-sans opacity-90">3-Lane Race</span>
+      </button>
+      <button data-lmode="4" class="gem-btn gem-leaf p-4 flex flex-col items-center gap-1">
+        <span class="gem-sweep"></span><span class="text-3xl">⚔️4️⃣</span>
+        <span class="text-base">4 Teams Split</span>
+        <span class="text-[11px] font-sans opacity-90">4 Vertical Lanes</span>
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-emerald-100 bg-black/30 rounded-2xl p-2.5 border border-white/10">
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="opt-local-shuffle" type="checkbox" checked class="accent-yellow-400 w-4 h-4" />
+        <span>🔀 Shuffle choices per team</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="opt-local-fog" type="checkbox" checked class="accent-purple-400 w-4 h-4" />
+        <span>🌀 Cosmic Fog power-up</span>
+      </label>
+    </div>
+  </div>
+</div>
+</body>
+</html>
