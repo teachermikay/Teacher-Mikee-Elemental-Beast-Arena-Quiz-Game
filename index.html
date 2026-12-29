@@ -2831,47 +2831,29 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
     if (q.type === 'unscramble' || q.type === 'sentence' || q.type === 'sequence') {
       const tiles = getScrambledTilesForQ(q);
-      const selected = [];
       const isSeq = q.type === 'sequence';
-      pad.className = 'flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-hidden';
-      const renderTileUI = () => {
-        const slotHtml = selected.length === 0
-          ? `<span class="text-xs text-emerald-300/70 font-semibold">${isSeq?'Tap cards in order 1 → ' + tiles.length:'Tap tiles below to build your answer...'}</span>`
-          : selected.map((idx, pos) => `<span class="tile-answer-pill text-sm sm:text-base">${isSeq?(pos+1)+'. ':''}${escapeHtml(tiles[idx])}</span>`).join('');
-        pad.innerHTML = `
-          <div class="tile-slot-bar shrink-0">${slotHtml}</div>
-          <div class="flex-1 min-h-0 overflow-y-auto flex flex-wrap content-center justify-center gap-2 p-1">
-            ${tiles.map((t, i) => {
-              const used = selected.includes(i);
-              return `<button type="button" data-tidx="${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} text-sm sm:text-lg ${used?'tile-chip-used':''}">${escapeHtml(t)}</button>`;
-            }).join('')}
-          </div>
-          <div class="grid grid-cols-4 gap-1.5 shrink-0">
-            <button type="button" id="btn-tile-undo" class="gem-btn gem-obsidian py-2 text-xs sm:text-sm">⌫ Undo</button>
-            <button type="button" id="btn-tile-clear" class="gem-btn gem-fire py-2 text-xs sm:text-sm">↻ Clear</button>
-            <button type="button" id="btn-tile-hint" class="gem-btn gem-bolt py-2 text-xs sm:text-sm">? Hint</button>
-            <button type="button" id="btn-tile-submit" class="gem-btn gem-leaf py-2 text-xs sm:text-sm" ${selected.length===0?'disabled':''}>✅ Send</button>
+      optArea.className = 'flex-1 min-h-0 flex flex-col items-center justify-center gap-3 px-2 py-3';
+      if (state.phase === 'learning') {
+        const correctText = q.type === 'sequence'
+          ? (q.options || []).map((item, idx) => `<span class="tile-answer-pill text-lg sm:text-2xl">${idx + 1}. ${escapeHtml(item)}</span>`).join('<span class="text-yellow-300 font-black text-xl mx-1">→</span>')
+          : `<span class="font-quiz text-3xl sm:text-5xl text-yellow-200 tracking-wide">${escapeHtml(String(q.answer || ''))}</span>`;
+        const ansCount = state.answers.filter(a => a.q_index === state.qIndex && a.is_correct).length;
+        const totAns = state.answers.filter(a => a.q_index === state.qIndex).length;
+        optArea.innerHTML = `
+          <div class="w-full rounded-3xl border-2 border-emerald-400/70 bg-emerald-950/60 p-5 flex flex-col items-center justify-center gap-3 text-center shadow-xl">
+            <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold">✅ Correct Answer</div>
+            <div class="flex flex-wrap items-center justify-center gap-2">${correctText}</div>
+            <div class="text-sm text-emerald-100/90 font-bold">${ansCount} / ${totAns} challengers solved it!</div>
           </div>`;
-        pad.querySelectorAll('[data-tidx]').forEach(b => {
-          b.addEventListener('pointerdown', ev => { ev.preventDefault(); sfx.click(); const i = +b.dataset.tidx; if (!selected.includes(i)) { selected.push(i); renderTileUI(); } });
-        });
-        $('btn-tile-undo').onclick = () => { sfx.click(); selected.pop(); renderTileUI(); };
-        $('btn-tile-clear').onclick = () => { sfx.click(); selected.length = 0; renderTileUI(); };
-        $('btn-tile-hint').onclick = () => {
-          sfx.powerup();
-          const firstTarget = q.type === 'unscramble' ? String(q.answer||'').trim().toUpperCase()[0] : q.type === 'sentence' ? String(q.answer||'').trim().split(/\s+/)[0] : (q.options||[])[0];
-          const matchIdx = tiles.findIndex((val, i) => !selected.includes(i) && val.toLowerCase() === String(firstTarget||'').toLowerCase());
-          if (matchIdx !== -1) { selected.unshift(matchIdx); toast('Hint locked first tile! 💡', 'gold'); renderTileUI(); }
-        };
-        $('btn-tile-submit').onclick = () => {
-          const built = q.type === 'unscramble' ? selected.map(i => tiles[i]).join('') : q.type === 'sentence' ? selected.map(i => tiles[i]).join(' ') : selected.map(i => q.options.indexOf(tiles[i])).join(',');
-          submitStudentAnswer(built);
-        };
-      };
-      renderTileUI();
-      return;
-    }
-    if (q.type === 'open') {
+      } else {
+        const chipThemes = ['gem-fire', 'gem-water', 'gem-bolt', 'gem-leaf', 'gem-cosmic'];
+        optArea.innerHTML = `
+          <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 max-w-full">
+            ${tiles.map((t, i) => `<div class="tile-chip gem-btn ${chipThemes[i % 5]} text-xl sm:text-3xl px-4 py-2.5 pointer-events-none select-none">${escapeHtml(t)}</div>`).join('')}
+          </div>
+          <div class="text-xs sm:text-sm text-emerald-200/85 font-semibold">${isSeq ? 'Tap the cards in order on your device!' : 'Tap the tiles in order on your device!'}</div>`;
+      }
+    } else if (q.type === 'open') {
       const responses = state.answers.filter(a => a.q_index === state.qIndex);
       optArea.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5';
       if (responses.length === 0) {
@@ -3096,7 +3078,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     }
     state.stuRoom = code;
     state.stuName = name;
-    try { localStorage.setItem('eba_stu_session_v1', JSON.stringify({ room: code, id: state.stuId, name, avatar: state.stuAvatar })); } catch (e) {}
+    try { localStorage.setItem('eba_stu_session_v1', JSON.stringify({ room: code, id: state.stuId, name, avatar: state.stuAvatar, savedAt: Date.now() })); } catch (e) {}
     state.stuScore = 0; state.stuStreak = 0; state.stuCorrect = 0; state.stuWrong = 0;
     state.stuPowerups = { fire: 1, water: 1, bolt: 1, leaf: 1 };
     state.stuAnsweredQ = -1;
@@ -3266,6 +3248,48 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     state.activePowerup = null;
     state.stuBonusSec = 0;
 
+    if (q.type === 'unscramble' || q.type === 'sentence' || q.type === 'sequence') {
+      const tiles = getScrambledTilesForQ(q);
+      const selected = [];
+      const isSeq = q.type === 'sequence';
+      pad.className = 'flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-hidden';
+      const renderTileUI = () => {
+        const slotHtml = selected.length === 0
+          ? `<span class="text-xs text-emerald-300/70 font-semibold">${isSeq?'Tap cards in order 1 → ' + tiles.length:'Tap tiles below to build your answer...'}</span>`
+          : selected.map((idx, pos) => `<span class="tile-answer-pill text-sm sm:text-base">${isSeq?(pos+1)+'. ':''}${escapeHtml(tiles[idx])}</span>`).join('');
+        pad.innerHTML = `
+          <div class="tile-slot-bar shrink-0">${slotHtml}</div>
+          <div class="flex-1 min-h-0 overflow-y-auto flex flex-wrap content-center justify-center gap-2 p-1">
+            ${tiles.map((t, i) => {
+              const used = selected.includes(i);
+              return `<button type="button" data-tidx="${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} text-sm sm:text-lg ${used?'tile-chip-used':''}">${escapeHtml(t)}</button>`;
+            }).join('')}
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 shrink-0">
+            <button type="button" id="btn-tile-undo" class="gem-btn gem-obsidian py-2 text-xs sm:text-sm">⌫ Undo</button>
+            <button type="button" id="btn-tile-clear" class="gem-btn gem-fire py-2 text-xs sm:text-sm">↻ Clear</button>
+            <button type="button" id="btn-tile-hint" class="gem-btn gem-bolt py-2 text-xs sm:text-sm">? Hint</button>
+            <button type="button" id="btn-tile-submit" class="gem-btn gem-leaf py-2 text-xs sm:text-sm" ${selected.length===0?'disabled':''}>✅ Send</button>
+          </div>`;
+        pad.querySelectorAll('[data-tidx]').forEach(b => {
+          b.addEventListener('pointerdown', ev => { ev.preventDefault(); sfx.click(); const i = +b.dataset.tidx; if (!selected.includes(i)) { selected.push(i); renderTileUI(); } });
+        });
+        $('btn-tile-undo').onclick = () => { sfx.click(); selected.pop(); renderTileUI(); };
+        $('btn-tile-clear').onclick = () => { sfx.click(); selected.length = 0; renderTileUI(); };
+        $('btn-tile-hint').onclick = () => {
+          sfx.powerup();
+          const firstTarget = q.type === 'unscramble' ? String(q.answer||'').trim().toUpperCase()[0] : q.type === 'sentence' ? String(q.answer||'').trim().split(/\s+/)[0] : (q.options||[])[0];
+          const matchIdx = tiles.findIndex((val, i) => !selected.includes(i) && val.toLowerCase() === String(firstTarget||'').toLowerCase());
+          if (matchIdx !== -1) { selected.unshift(matchIdx); toast('Hint locked first tile! 💡', 'gold'); renderTileUI(); }
+        };
+        $('btn-tile-submit').onclick = () => {
+          const built = q.type === 'unscramble' ? selected.map(i => tiles[i]).join('') : q.type === 'sentence' ? selected.map(i => tiles[i]).join(' ') : selected.map(i => q.options.indexOf(tiles[i])).join(',');
+          submitStudentAnswer(built);
+        };
+      };
+      renderTileUI();
+      return;
+    }
     if (q.type === 'open') {
       pad.className = 'flex-1 min-h-0 flex flex-col justify-center gap-3';
       pad.innerHTML = `<input id="stu-open-input" class="arena-input font-quiz text-xl sm:text-2xl py-4 text-center" placeholder="Type your answer..." maxlength="40" />
@@ -4469,7 +4493,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     try {
       const sess = JSON.parse(localStorage.getItem('eba_stu_session_v1') || 'null');
       const joinHashCode = location.hash.startsWith('#join=') ? location.hash.replace('#join=', '').trim().toUpperCase() : '';
-      const isFreshSess = sess && sess.room && sess.name && (!joinHashCode || joinHashCode === sess.room);
+      const notExpired = sess && (!sess.savedAt || (Date.now() - sess.savedAt < 4 * 60 * 60 * 1000));
+      // Only auto-rejoin automatically when opening the room QR link (#join=CODE), so the main site URL always opens the Home screen!
+      const isFreshSess = !!(notExpired && sess.room && sess.name && joinHashCode && joinHashCode === sess.room);
       if (isFreshSess) {
         state.stuId = sess.id || state.stuId;
         state.stuRoom = sess.room;
