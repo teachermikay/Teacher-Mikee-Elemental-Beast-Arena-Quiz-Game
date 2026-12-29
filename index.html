@@ -1184,7 +1184,7 @@
   </section>
 
   <!-- ==================== VIEW 3: STUDENT JOIN & PLAY ==================== -->
-  <section id="view-student" class="hidden flex-1 flex flex-col justify-center items-center py-2">
+  <section id="view-student" class="hidden flex-1 min-h-0 h-full w-full flex flex-col justify-center items-center py-1 overflow-hidden">
     <!-- Join Card -->
     <div id="student-join-card" class="glass-panel rounded-3xl p-5 sm:p-7 w-full max-w-xl">
       <div class="text-center mb-4">
@@ -1231,10 +1231,10 @@
       </div>
     </div>
 
-    <!-- Student Active Answer Screen -->
-    <div id="student-play-card" class="hidden w-full max-w-2xl flex flex-col gap-3">
+    <!-- Student Active Answer Screen (FULL SCREEN AUTO-FIT) -->
+    <div id="student-play-card" class="hidden flex-1 min-h-0 h-full w-full max-w-5xl flex flex-col gap-2.5 overflow-hidden">
       <!-- HUD -->
-      <div id="stu-hud-bar" class="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 transition-all duration-300">
+      <div id="stu-hud-bar" class="glass-panel rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 shrink-0 transition-all duration-300">
         <div class="flex items-center gap-2.5">
           <div id="stu-hud-avatar" class="w-10 h-10 shrink-0"></div>
           <div class="leading-tight">
@@ -1254,7 +1254,7 @@
       </div>
 
       <!-- Power-Ups Row -->
-      <div class="grid grid-cols-4 gap-2" id="stu-powerup-bar">
+      <div class="grid grid-cols-4 gap-2 shrink-0" id="stu-powerup-bar">
         <button data-pu="fire" class="gem-btn gem-fire py-2 px-1 text-[10px] sm:text-xs flex flex-col items-center">
           <span>🔥 2× Surge</span>
           <span class="opacity-85 font-sans text-[10px]" id="pu-cnt-fire">x1</span>
@@ -1274,7 +1274,7 @@
       </div>
 
       <!-- Question Preview (Handy on Mobile) -->
-      <div class="glass-panel rounded-2xl p-4 text-center">
+      <div class="glass-panel rounded-2xl px-4 py-3 text-center shrink-0">
         <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1" id="stu-q-label">Question 1</div>
         <div id="stu-q-text" class="font-quiz text-[clamp(1rem,3vw,1.5rem)] text-white leading-snug"></div>
         <div id="stu-q-img-wrap" class="hidden mt-2 flex justify-center">
@@ -1282,11 +1282,11 @@
         </div>
       </div>
 
-      <!-- Answer Pad -->
-      <div id="stu-answer-pad" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <!-- Answer Pad (fills entire screen!) -->
+      <div id="stu-answer-pad" class="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 auto-rows-fr gap-2.5 overflow-hidden"></div>
 
       <!-- Submitted / Feedback Status -->
-      <div id="stu-status-banner" class="hidden glass-panel rounded-2xl p-5 text-center">
+      <div id="stu-status-banner" class="hidden flex-1 min-h-0 glass-panel rounded-3xl p-6 text-center flex flex-col items-center justify-center">
         <div id="stu-status-icon" class="text-5xl mb-1">⚡</div>
         <div id="stu-status-title" class="font-game font-bold text-2xl text-yellow-200">Answer Locked!</div>
         <div id="stu-status-sub" class="text-sm text-emerald-100/90 mt-1">Watch the smartboard for results.</div>
@@ -1974,6 +1974,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     activePowerup: null,
     stuAnsweredQ: -1,
     stuRevealedQ: -1,
+    stuCurrentQIndex: 0,
     stuBonusSec: 0,
     stuTimerInterval: null,
     // Remote session
@@ -2799,6 +2800,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
   function applySnapshotToStudent(snap) {
     if (snap.phase === 'lobby') {
+      state.stuAnsweredQ = -1;
+      state.stuRevealedQ = -1;
+      $('stu-answer-pad').dataset.qid = '';
       $('student-wait-card').classList.remove('hidden');
       $('student-play-card').classList.add('hidden');
       $('student-end-card').classList.add('hidden');
@@ -2820,6 +2824,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     }
 
     if (snap.phase === 'end') {
+      state.stuAnsweredQ = -1;
+      state.stuRevealedQ = -1;
+      $('stu-answer-pad').dataset.qid = '';
       $('student-wait-card').classList.add('hidden');
       $('student-play-card').classList.add('hidden');
       $('student-end-card').classList.remove('hidden');
@@ -2852,11 +2859,15 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         $('stu-q-img-wrap').classList.remove('hidden');
       } else $('stu-q-img-wrap').classList.add('hidden');
 
-      if (snap.phase === 'question' && state.stuAnsweredQ !== snap.qIndex) {
-        $('stu-status-banner').classList.add('hidden');
-        $('stu-answer-pad').classList.remove('hidden');
-        renderStudentAnswerPad(snap.question);
+      if (snap.phase === 'question') {
+        state.stuCurrentQIndex = snap.qIndex;
+        if (state.stuAnsweredQ !== snap.qIndex) {
+          $('stu-status-banner').classList.add('hidden');
+          $('stu-answer-pad').classList.remove('hidden');
+          renderStudentAnswerPad(snap.question, snap.qIndex);
+        }
       } else if (snap.phase === 'learning') {
+        $('stu-answer-pad').dataset.qid = '';
         $('stu-answer-pad').classList.add('hidden');
         const banner = $('stu-status-banner');
         banner.classList.remove('hidden', 'reveal-correct-card', 'reveal-wrong-card', 'reveal-pop');
@@ -2894,17 +2905,18 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     updatePowerupCountsUI();
   }
 
-  function renderStudentAnswerPad(q) {
+  function renderStudentAnswerPad(q, qIdx = 0) {
     const pad = $('stu-answer-pad');
-    if (pad.dataset.qid === q.id) return;
-    pad.dataset.qid = q.id;
+    const key = `${qIdx}_${q.id || ''}`;
+    if (pad.dataset.qid === key && pad.children.length > 0) return;
+    pad.dataset.qid = key;
     state.activePowerup = null;
     state.stuBonusSec = 0;
 
     if (q.type === 'open') {
-      pad.className = 'flex flex-col gap-2';
-      pad.innerHTML = `<input id="stu-open-input" class="arena-input font-quiz text-lg text-center" placeholder="Type your answer..." maxlength="40" />
-        <button id="btn-stu-open-send" class="gem-btn gem-leaf py-3.5 text-lg">Send Response 🚀</button>`;
+      pad.className = 'flex-1 min-h-0 flex flex-col justify-center gap-3';
+      pad.innerHTML = `<input id="stu-open-input" class="arena-input font-quiz text-xl sm:text-2xl py-4 text-center" placeholder="Type your answer..." maxlength="40" />
+        <button id="btn-stu-open-send" class="gem-btn gem-leaf py-5 text-xl sm:text-2xl"><span class="gem-sweep"></span>Send Response 🚀</button>`;
       $('btn-stu-open-send').onclick = () => {
         const val = $('stu-open-input').value.trim();
         if (!val) return;
@@ -2912,13 +2924,14 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       };
       return;
     }
+    const opts = Array.isArray(q.options) && q.options.length > 0 ? q.options : (q.type === 'tf' ? ['True', 'False'] : []);
     const themes = ['gem-fire', 'gem-water', 'gem-bolt', 'gem-leaf'];
     const icons = ['🔥', '💧', '⚡', '🍃'];
-    pad.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
-    pad.innerHTML = q.options.map((opt, i) => `
-      <button data-choice="${i}" class="gem-btn ${themes[i % 4]} p-4 sm:p-5 font-quiz text-[clamp(1rem,2.6vw,1.4rem)] flex items-center gap-3 text-left min-h-[68px]">
+    pad.className = 'flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 auto-rows-fr gap-2.5 overflow-hidden';
+    pad.innerHTML = opts.map((opt, i) => `
+      <button data-choice="${i}" class="gem-btn ${themes[i % 4]} h-full min-h-[64px] p-4 font-quiz text-[clamp(1.1rem,3vw,1.7rem)] flex items-center justify-center sm:justify-start gap-3 text-left">
         <span class="gem-sweep"></span>${ELEM_WATERMARKS[i % 4]}
-        <span class="text-2xl">${icons[i % 4]}</span><span>${escapeHtml(opt)}</span>
+        <span class="text-2xl sm:text-3xl relative z-10">${icons[i % 4]}</span><span class="relative z-10 leading-tight">${escapeHtml(opt)}</span>
       </button>
     `).join('');
     pad.querySelectorAll('button').forEach(btn => {
@@ -2927,7 +2940,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function submitStudentAnswer(choice) {
-    state.stuAnsweredQ = parseInt($('stu-q-label').textContent.match(/\d+/)?.[0] || '1', 10) - 1;
+    state.stuAnsweredQ = typeof state.stuCurrentQIndex === 'number' ? state.stuCurrentQIndex : (parseInt($('stu-q-label').textContent.match(/\d+/)?.[0] || '1', 10) - 1);
     broadcastLocal('ANSWER', {
       room: state.stuRoom,
       player_id: state.stuId,
