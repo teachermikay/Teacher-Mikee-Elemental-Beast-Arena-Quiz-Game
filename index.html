@@ -3098,6 +3098,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if (snap.phase === 'question') {
         state.stuCurrentQIndex = snap.qIndex;
         if (state.stuAnsweredQ !== snap.qIndex) {
+          $('stu-q-wrap').classList.remove('hidden');
+          $('stu-powerup-bar').classList.remove('hidden');
           $('stu-status-banner').classList.add('hidden');
           $('stu-answer-pad').classList.remove('hidden');
           renderStudentAnswerPad(snap.question, snap.qIndex);
@@ -3105,6 +3107,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       } else if (snap.phase === 'learning') {
         $('stu-answer-pad').dataset.qid = '';
         $('stu-answer-pad').classList.add('hidden');
+        $('stu-q-wrap').classList.add('hidden');
+        $('stu-powerup-bar').classList.add('hidden');
         const banner = $('stu-status-banner');
         banner.classList.remove('hidden', 'reveal-correct-card', 'reveal-wrong-card', 'reveal-pop');
         void banner.offsetWidth;
@@ -3186,12 +3190,18 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     });
     sfx.crit();
     triggerCritFX();
+    // Hide Question, Power-Ups, and Options so ONLY the giant Answer Locked screen is shown!
     $('stu-answer-pad').classList.add('hidden');
     $('stu-answer-pad').dataset.qid = '';
-    $('stu-status-banner').classList.remove('hidden');
+    $('stu-q-wrap').classList.add('hidden');
+    $('stu-powerup-bar').classList.add('hidden');
+    const lockBanner = $('stu-status-banner');
+    lockBanner.classList.remove('hidden', 'reveal-correct-card', 'reveal-wrong-card', 'reveal-pop');
+    void lockBanner.offsetWidth;
+    lockBanner.classList.add('reveal-pop');
     $('stu-status-icon').textContent = '🔒';
-    $('stu-status-title').textContent = 'Answer Locked!';
-    $('stu-status-sub').textContent = 'Watch the Smartboard for the reveal & leaderboard!';
+    $('stu-status-title').innerHTML = '<span class="text-3xl sm:text-5xl text-yellow-200 tracking-wide">ANSWER LOCKED!</span>';
+    $('stu-status-sub').innerHTML = '<span class="text-base sm:text-xl font-bold text-emerald-100 mt-2 block">Wait for the reveal on the Smartboard!</span>';
   }
 
   function updatePowerupCountsUI() {
@@ -3373,9 +3383,25 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     try {
       if (ext === 'json') {
         const data = JSON.parse(await file.text());
-        if (Array.isArray(data.questions)) state.quiz = data;
-        else if (Array.isArray(data)) state.quiz.questions = data;
-        saveQuiz(); renderQuizStudio(); toast(`Imported ${state.quiz.questions.length} questions from JSON!`, 'gold');
+        const rawList = Array.isArray(data.questions) ? data.questions : (Array.isArray(data) ? data : []);
+        const normalized = rawList.map((q, i) => ({
+          id: q.id || ('imp_' + Date.now() + '_' + i),
+          type: q.type || 'mc',
+          text: String(q.text || q.question || q.prompt || ''),
+          options: Array.isArray(q.options) ? q.options : [],
+          answer: String(q.answer ?? '0'),
+          time: parseInt(q.time, 10) || 20,
+          image: String(q.image || q.img || q.photo || q.imageUrl || q.image_url || q.picture || ''),
+          explanation: String(q.explanation || q.note || '')
+        })).filter(q => q.text.trim().length > 0);
+        if (normalized.length) {
+          state.quiz = { title: data.title || file.name.replace(/\.[^.]+$/, ''), questions: normalized };
+          const imgCnt = normalized.filter(q => q.image).length;
+          saveQuiz(); renderQuizStudio();
+          toast(`Imported ${normalized.length} Qs${imgCnt ? ' + ' + imgCnt + ' photos' : ''} from JSON!`, 'gold');
+        } else {
+          toast('No valid questions found in JSON file', 'rose');
+        }
         return;
       }
       if ((ext === 'xlsx' || ext === 'xls' || ext === 'csv') && typeof XLSX !== 'undefined') {
@@ -3389,7 +3415,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           const options = type === 'tf' ? ['True', 'False'] : [r.A || r.OptionA || '', r.B || r.OptionB || '', r.C || r.OptionC || '', r.D || r.OptionD || ''].filter(x => x !== '');
           let ans = String(r.Answer || r.answer || '0').trim().toUpperCase();
           if (ans === 'A') ans = '0'; else if (ans === 'B') ans = '1'; else if (ans === 'C') ans = '2'; else if (ans === 'D') ans = '3';
-          return { id: 'imp_' + Date.now() + '_' + i, type, text: String(text), options: options.length ? options : ['Option A', 'Option B'], answer: ans || '0', time: parseInt(r.Time || r.time, 10) || 20, image: '', explanation: String(r.Explanation || r.explanation || '') };
+          return { id: 'imp_' + Date.now() + '_' + i, type, text: String(text), options: options.length ? options : ['Option A', 'Option B'], answer: ans || '0', time: parseInt(r.Time || r.time, 10) || 20, image: String(r.Image || r.image || r.Photo || r.photo || r.Picture || r.Img || r.ImageURL || ''), explanation: String(r.Explanation || r.explanation || '') };
         }).filter(q => q.text.trim().length > 0);
         if (qs.length) { state.quiz.questions = qs; state.quiz.title = file.name.replace(/\.[^.]+$/, ''); saveQuiz(); renderQuizStudio(); toast(`Imported ${qs.length} questions!`, 'gold'); return; }
       }
@@ -3413,6 +3439,13 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           const page = await pdf.getPage(p);
           const tc = await page.getTextContent();
           rawText += tc.items.map(it => it.str).join(' ') + '\n';
+          try {
+            const vp = page.getViewport({ scale: 0.75 });
+            const c = document.createElement('canvas');
+            c.width = vp.width; c.height = vp.height;
+            await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+            extractedImages.push(c.toDataURL('image/jpeg', 0.65));
+          } catch (e) {}
         }
       } else {
         rawText = await file.text();
@@ -4250,11 +4283,14 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
     try {
       const sess = JSON.parse(localStorage.getItem('eba_stu_session_v1') || 'null');
-      if (sess && sess.room && sess.name && location.hash.startsWith('#join=')) {
+      const joinHashCode = location.hash.startsWith('#join=') ? location.hash.replace('#join=', '').trim().toUpperCase() : '';
+      const isFreshSess = sess && sess.room && sess.name && (!joinHashCode || joinHashCode === sess.room);
+      if (isFreshSess) {
         state.stuId = sess.id || state.stuId;
         state.stuRoom = sess.room;
         state.stuName = sess.name;
         state.stuAvatar = sess.avatar || BEAST_AVATARS[0].id;
+        switchView('student');
         $('stu-code-input').value = sess.room;
         $('stu-name-input').value = sess.name;
         $('student-join-card').classList.add('hidden');
@@ -4263,8 +4299,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         $('stu-wait-name').textContent = sess.name;
         $('stu-wait-room').textContent = sess.room;
         ensureSupabaseChannel(sess.room);
-        broadcastLocal('REJOIN', { room: sess.room, id: state.stuId, name: sess.name, avatar_id: state.stuAvatar });
-        toast('Auto-reconnected to live game! Scores preserved!', 'emerald');
+        broadcastLocal('REJOIN', { room: sess.room, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar });
+        toast('Rejoining live arena... syncing your score!', 'emerald');
       }
     } catch (e) {}
   }
