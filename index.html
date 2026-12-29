@@ -2325,15 +2325,31 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         applySnapshotToRemote(msg.payload);
       }
     } else if (msg.type === 'RACE_START' && state.view === 'student' && msg.room === state.stuRoom) {
-      state.stuRaceQuestions = msg.payload.questions || [];
+      state.stuRaceQuestions = new Array(msg.payload.totalQ || 0).fill(null);
+      state.stuRaceTotalQ = msg.payload.totalQ || 0;
+      state.stuRaceShuffle = !!msg.payload.shuffle;
       state.stuRaceIdx = 0;
+      state.stuRaceStartedUI = false;
       state.stuRaceActive = true;
       state.stuAnsweredQ = -1;
-      const q0 = state.stuRaceQuestions[0];
-      if (q0) {
-        $('student-wait-card').classList.add('hidden');
-        $('student-end-card').classList.add('hidden');
-        $('student-play-card').classList.remove('hidden');
+      $('student-wait-card').classList.add('hidden');
+      $('student-end-card').classList.add('hidden');
+      $('student-play-card').classList.remove('hidden');
+      $('stu-q-wrap').classList.add('hidden');
+      $('stu-answer-pad').classList.add('hidden');
+      $('stu-powerup-bar').classList.add('hidden');
+      $('stu-status-banner').classList.remove('hidden');
+      $('stu-status-title').textContent = '🏁 Race Loading...';
+      $('stu-status-sub').textContent = 'Receiving questions — get ready!';
+      $('stu-timer-text').textContent = formatRaceClock(msg.payload.totalSec || 300);
+    } else if (msg.type === 'RACE_Q_ITEM' && state.view === 'student' && msg.room === state.stuRoom && state.stuRaceActive) {
+      const { idx, totalQ, q } = msg.payload;
+      if (!Array.isArray(state.stuRaceQuestions)) state.stuRaceQuestions = new Array(totalQ || 1).fill(null);
+      state.stuRaceQuestions[idx] = q;
+      if (!state.stuRaceStartedUI && state.stuRaceQuestions[0]) {
+        state.stuRaceStartedUI = true;
+        // Per-student shuffle once all items arrive OR immediately start from Q0 (keeping array synced)
+        const q0 = state.stuRaceQuestions[0];
         $('stu-q-wrap').classList.remove('hidden');
         $('stu-powerup-bar').classList.remove('hidden');
         $('stu-status-banner').classList.add('hidden');
@@ -2344,8 +2360,23 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         else $('stu-q-img-wrap').classList.add('hidden');
         renderStudentAnswerPad(q0, 0);
       }
+      if (state.stuRaceShuffle && state.stuRaceQuestions.every(x => !!x) && !state.stuRaceShuffledOnce) {
+        state.stuRaceShuffledOnce = true;
+        const rest = state.stuRaceQuestions.slice(1);
+        shuffleArrayInPlace(rest);
+        state.stuRaceQuestions = [state.stuRaceQuestions[0], ...rest];
+      }
     } else if (msg.type === 'RACE_TICK' && state.view === 'student' && msg.room === state.stuRoom && state.stuRaceActive) {
       $('stu-timer-text').textContent = formatRaceClock(msg.payload.leftSec);
+      const lb = msg.payload.leaderboard || [];
+      const myR = lb.findIndex(p => p.id === state.stuId) + 1;
+      if (state.stuRaceFinished && myR > 0) {
+        $('stu-status-sub').textContent = `Live Rank: #${myR} • Final Score: ${state.stuScore.toLocaleString()} pts • 🔥 Streak: ${state.stuStreak}`;
+      }
+    } else if (msg.type === 'RACE_SYNC_REQ' && state.view === 'host' && msg.room === state.roomCode && state.raceActive && state.raceAllowLate) {
+      const lq = state._raceLiteQs || [];
+      broadcastLocal('RACE_START', { room: state.roomCode, totalSec: state.raceLeftSec, totalQ: lq.length, shuffle: !!state.raceShuffle, allowLate: true });
+      lq.forEach((item, idx) => setTimeout(() => { if (state.raceActive) broadcastLocal('RACE_Q_ITEM', { room: state.roomCode, idx, totalQ: lq.length, q: item }); }, 150 + idx * 180));
     } else if (msg.type === 'RACE_PROGRESS' && state.view === 'host' && msg.room === state.roomCode && state.livePaceMode === 'independent') {
       const rp = msg.payload;
       const pl = state.players.find(x => x.id === rp.id);
@@ -3409,7 +3440,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         const b = $('stu-status-banner');
         b.classList.remove('hidden');
         $('stu-status-icon').innerHTML = `<div class="w-28 h-28 mx-auto mb-2 float-slow">${getAvatar(state.stuAvatar).svg}</div>`;
-        $('stu-status-title').textContent = '🏁 Race Finished!';
+        state.stuRaceFinished = true; $('stu-status-title').textContent = '🏁 Race Finished!';
         $('stu-status-sub').textContent = `Final Score: ${state.stuScore.toLocaleString()} pts • Watch the Smartboard!`;
       } else {
         state.stuRaceIdx = nextIdx;
@@ -3472,6 +3503,16 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       state.timerLeft = Math.max(1, state.timerLeft - 5); updateHostTimerUI(); broadcastHostSnapshot();
     } else if (cmd === 'mute') {
       toggleAudio();
+    } else if (cmd === 'race_pause' && state.raceTimerId !== null) {
+      state.racePaused = !state.racePaused;
+      if ($('btn-race-pause')) $('btn-race-pause').textContent = state.racePaused ? '▶ Resume' : '⏸ Pause';
+      pushRaceTicker(state.racePaused ? '⏸ Race paused by Teacher!' : '▶ Race resumed! Go!');
+    } else if (cmd === 'race_plus1m') {
+      state.raceLeftSec = (state.raceLeftSec || 0) + 60;
+      if ($('race-timer-display')) $('race-timer-display').textContent = formatRaceClock(state.raceLeftSec);
+      pushRaceTicker('⏱ Teacher added +1 Minute!');
+    } else if (cmd === 'race_end') {
+      finishIndependentRaceHost();
     }
   }
 
@@ -4370,12 +4411,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         const speedRatio = Math.max(0, Math.min(1, localBattle.timerLeft / Math.max(5, q.time || state.defaultTime)));
         if (localBattle.count === 1) {
           // Single Touch Mode: strictly 2 to 10 points based on speed, accuracy & bonuses
-          const minP = typeof state.soloMinPts === 'number' ? state.soloMinPts : 2;
-          const maxP = typeof state.soloMaxPts === 'number' ? state.soloMaxPts : 3;
-          const span = Math.max(0, maxP - minP);
-          pts = minP + Math.round(span * speedRatio);
-          if (t.isCrit || t.streak >= 2) pts += (span > 0 ? 1 : 0);
-          pts = Math.min(maxP, Math.max(minP, pts));
+          pts = 2 + Math.round(6 * speedRatio); // 2 to 8 base from speed
+          if (t.isCrit) pts += 1;
+          if (t.streak >= 2) pts += 1; // accuracy streak bonus
+          if (isLightning || t.activePU === 'fire') pts += 2;
+          pts = Math.min(10, Math.max(2, pts));
         } else {
           const speedBonus = Math.max(0, Math.round(500 * speedRatio));
           pts = 1000 + speedBonus;
@@ -4557,7 +4597,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     stopStudentWaitSync();
     const ping = () => {
       if (state.view === 'student' && state.stuRoom === roomCode && !$('student-wait-card').classList.contains('hidden')) {
-        broadcastLocal('REQUEST_SNAPSHOT', { room: roomCode, id: state.stuId });
+        broadcastLocal('REQUEST_SNAPSHOT', { room: roomCode, id: state.stuId }); broadcastLocal('RACE_SYNC_REQ', { room: roomCode, id: state.stuId });
       } else {
         stopStudentWaitSync();
       }
@@ -4788,27 +4828,49 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     pushRaceTicker(`🏁 Race started! ${state.quiz.questions.length} questions • ${mins} minutes!`);
     renderRaceScoreboard();
 
-    // Send lite quiz packet ONCE so students can self-pace continuously!
+    state.racePaused = false;
+    state.raceActive = true;
     const liteQs = state.quiz.questions.map(qq => ({
       id: qq.id, type: qq.type, text: qq.text, options: qq.options, answer: qq.answer,
-      image: (qq._thumb && qq._thumb.length < 28000) ? qq._thumb : ((qq.image && !qq.image.startsWith('data:')) ? qq.image : ''),
+      image: (qq._thumb && qq._thumb.length < 22000) ? qq._thumb : ((qq.image && !qq.image.startsWith('data:')) ? qq.image : ''),
       time: qq.time, upperCase: !!qq.upperCase,
       scrambledTiles: (qq.type === 'unscramble' || qq.type === 'sentence' || qq.type === 'sequence') ? getScrambledTilesForQ({ ...qq, scrambledTiles: null }) : null
     }));
-    broadcastLocal('RACE_START', { room: state.roomCode, totalSec: state.raceTotalSec, questions: liteQs });
+    state._raceLiteQs = liteQs;
+    const doStream = () => {
+      broadcastLocal('RACE_START', {
+        room: state.roomCode, totalSec: state.raceTotalSec, totalQ: liteQs.length,
+        shuffle: !!state.raceShuffle, allowLate: !!state.raceAllowLate
+      });
+      // Stream questions ONE BY ONE (180ms apart) so Supabase NEVER drops oversized packets!
+      liteQs.forEach((lq, idx) => {
+        setTimeout(() => {
+          if (state.raceActive) broadcastLocal('RACE_Q_ITEM', { room: state.roomCode, idx, totalQ: liteQs.length, q: lq });
+        }, 160 + idx * 180);
+      });
+    };
+    doStream();
+    if ($('btn-race-qr')) $('btn-race-qr').classList.toggle('hidden', !state.raceAllowLate);
+    if ($('btn-race-pause')) $('btn-race-pause').textContent = '⏸ Pause';
 
     if (state.raceTimerId) clearInterval(state.raceTimerId);
     state.raceTimerId = setInterval(() => {
+      if (state.racePaused) return;
       state.raceLeftSec--;
       $('race-timer-display').textContent = formatRaceClock(state.raceLeftSec);
-      broadcastLocal('RACE_TICK', { room: state.roomCode, leftSec: state.raceLeftSec, leaderboard: getRankedPlayers().map(p => ({ id: p.id, name: p.name, score: p.score, streak: p.streak })) });
+      broadcastLocal('RACE_TICK', {
+        room: state.roomCode, leftSec: state.raceLeftSec,
+        leaderboard: getRankedPlayers().map(p => ({ id: p.id, name: p.name, score: p.score, streak: p.streak }))
+      });
       if (state.raceLeftSec <= 0) finishIndependentRaceHost();
     }, 1000);
   }
 
   function finishIndependentRaceHost() {
+    state.raceActive = false; state.racePaused = false;
     if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
     $('host-race-overlay').classList.add('hidden');
+    if ($('host-race-lobby')) $('host-race-lobby').classList.add('hidden');
     broadcastLocal('RACE_END', { room: state.roomCode, leaderboard: getRankedPlayers() });
     endHostGame();
   }
@@ -4931,6 +4993,72 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       renderQR($('live-stu-qr-box'), `${getJoinBaseUrl()}#join=${state.roomCode}`);
       $('modal-student-qr').classList.remove('hidden');
     };
+  })();
+
+
+  (function wireV13() {
+    state.raceAllowLate = true;
+    state.raceShuffle = true;
+    state.raceMinsChoice = 5;
+    state.raceActive = false;
+    state.racePaused = false;
+
+    const refreshRaceLobbyPlayers = () => {
+      if ($('host-race-lobby').classList.contains('hidden')) return;
+      $('race-lobby-count').textContent = state.players.length;
+      $('race-lobby-players').innerHTML = state.players.map(p => {
+        const av = getAvatar(p.avatar_id);
+        return `<div class="rounded-2xl bg-black/40 border border-emerald-400/30 p-2 flex items-center gap-2"><div class="w-9 h-9 shrink-0">${av.svg}</div><span class="font-game font-bold text-sm text-white truncate">${escapeHtml(p.name)}</span></div>`;
+      }).join('');
+    };
+    const origRenderLB = window.renderHostLobbyPlayers;
+    setInterval(refreshRaceLobbyPlayers, 1200);
+
+    // Override Independent Race toggle button to open dedicated Settings Modal!
+    const btnPI = $('btn-pace-indep');
+    if (btnPI) {
+      btnPI.onclick = () => {
+        sfx.click();
+        $('modal-race-setup').classList.remove('hidden');
+      };
+    }
+    if ($('btn-close-race-setup')) $('btn-close-race-setup').onclick = () => $('modal-race-setup').classList.add('hidden');
+    document.querySelectorAll('#race-setup-mins-row [data-rmin]').forEach(b => {
+      b.onclick = () => {
+        sfx.click();
+        state.raceMinsChoice = +b.dataset.rmin;
+        document.querySelectorAll('#race-setup-mins-row [data-rmin]').forEach(x => {
+          x.classList.remove('gem-leaf'); x.classList.add('gem-obsidian');
+        });
+        b.classList.remove('gem-obsidian'); b.classList.add('gem-leaf');
+      };
+    });
+    if ($('btn-open-race-lobby')) $('btn-open-race-lobby').onclick = () => {
+      sfx.click();
+      state.livePaceMode = 'independent';
+      state.raceAllowLate = !!$('race-setup-late')?.checked;
+      state.raceShuffle = !!$('race-setup-shuffle')?.checked;
+      if ($('host-race-mins')) $('host-race-mins').value = String(state.raceMinsChoice);
+      $('modal-race-setup').classList.add('hidden');
+      $('host-race-lobby').classList.remove('hidden');
+      $('race-lobby-code').textContent = state.roomCode;
+      $('race-lobby-meta').textContent = `${state.raceMinsChoice} min • Late Join ${state.raceAllowLate?'ON':'OFF'} • ${state.raceShuffle?'Per-Player Shuffle':'In Order'}`;
+      renderQR($('race-lobby-qr'), `${getJoinBaseUrl()}#join=${state.roomCode}`);
+      refreshRaceLobbyPlayers();
+    };
+    if ($('btn-race-lobby-back')) $('btn-race-lobby-back').onclick = () => {
+      sfx.click();
+      state.livePaceMode = 'teacher';
+      $('host-race-lobby').classList.add('hidden');
+      if ($('host-pace-badge')) $('host-pace-badge').textContent = '👨‍🏫 Teacher Paced';
+    };
+    if ($('btn-race-lobby-start')) $('btn-race-lobby-start').onclick = () => {
+      sfx.click();
+      $('host-race-lobby').classList.add('hidden');
+      startIndependentRaceHost();
+    };
+    if ($('btn-race-pause')) $('btn-race-pause').onclick = () => { sfx.click(); executeRemoteCommand('race_pause'); };
+    if ($('btn-race-plus1m')) $('btn-race-plus1m').onclick = () => { sfx.click(); executeRemoteCommand('race_plus1m'); };
   })();
 
   wireV5Events();
@@ -5115,9 +5243,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       <span id="race-room-pill" class="text-xs font-bold text-emerald-200">Room: ------</span>
       <button id="btn-race-qr" type="button" class="gem-btn gem-water px-2.5 py-1 text-xs font-bold">📱 QR Join</button>
     </div>
-    <div class="flex items-center gap-3">
-      <div class="font-game font-bold text-2xl sm:text-3xl text-yellow-200 tabular-nums" id="race-timer-display">05:00</div>
-      <button id="btn-race-end" type="button" class="gem-btn gem-fire px-4 py-2 text-xs sm:text-sm font-bold">🏁 Finish Race</button>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="font-game font-bold text-2xl sm:text-3xl text-yellow-200 tabular-nums mr-1" id="race-timer-display">05:00</div>
+      <button id="btn-race-pause" type="button" class="gem-btn gem-bolt px-3 py-1.5 text-xs font-bold">⏸ Pause</button>
+      <button id="btn-race-plus1m" type="button" class="gem-btn gem-leaf px-3 py-1.5 text-xs font-bold">+1 Min</button>
+      <button id="btn-race-end" type="button" class="gem-btn gem-fire px-3.5 py-1.5 text-xs sm:text-sm font-bold">🏁 Finish</button>
     </div>
   </div>
   <!-- Live Battle Ticker -->
@@ -5135,23 +5265,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       <h2 class="font-game font-bold text-2xl text-yellow-200">🌟 Solo Mode Settings</h2>
       <button id="btn-close-solo-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
     </div>
-    <div class="grid grid-cols-2 gap-3">
-      <div class="rounded-2xl bg-black/35 border border-emerald-400/30 p-3 flex flex-col items-center gap-1.5">
-        <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Min Points</div>
-        <div class="flex items-center gap-3">
-          <button type="button" id="solo-min-minus" class="gem-btn gem-obsidian w-9 h-9 text-lg font-bold">−</button>
-          <span id="solo-min-val" class="font-game font-bold text-2xl text-yellow-200 w-7 text-center">2</span>
-          <button type="button" id="solo-min-plus" class="gem-btn gem-leaf w-9 h-9 text-lg font-bold">+</button>
-        </div>
-      </div>
-      <div class="rounded-2xl bg-black/35 border border-emerald-400/30 p-3 flex flex-col items-center gap-1.5">
-        <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Max Points</div>
-        <div class="flex items-center gap-3">
-          <button type="button" id="solo-max-minus" class="gem-btn gem-obsidian w-9 h-9 text-lg font-bold">−</button>
-          <span id="solo-max-val" class="font-game font-bold text-2xl text-yellow-200 w-7 text-center">3</span>
-          <button type="button" id="solo-max-plus" class="gem-btn gem-leaf w-9 h-9 text-lg font-bold">+</button>
-        </div>
-      </div>
+    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-400/35 px-3.5 py-2 text-xs text-emerald-200 text-center font-semibold">
+      ⚡ Original scoring active: <strong>2–10 pts</strong> per answer (speed + streak + bonuses)
     </div>
     <div>
       <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Timer per Question</div>
@@ -5170,6 +5285,63 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     <button id="btn-confirm-solo-start" type="button" class="gem-btn gem-water py-3.5 text-lg font-bold">
       <span class="gem-sweep"></span>🚀 Start Solo Mode!
     </button>
+  </div>
+</div>
+
+<!-- V13: Independent Gaming Settings Modal -->
+<div id="modal-race-setup" class="hidden fixed inset-0 z-[87] bg-black/82 flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-amber-400/60 shadow-2xl pop-in">
+    <div class="flex items-center justify-between">
+      <h2 class="font-game font-bold text-2xl text-amber-200">🏁 Independent Race Setup</h2>
+      <button id="btn-close-race-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Minutes to Play</div>
+      <div class="grid grid-cols-5 gap-1.5" id="race-setup-mins-row">
+        <button type="button" data-rmin="2" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">2m</button>
+        <button type="button" data-rmin="3" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">3m</button>
+        <button type="button" data-rmin="5" class="gem-btn gem-leaf py-2.5 text-xs sm:text-sm font-bold">5m</button>
+        <button type="button" data-rmin="8" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">8m</button>
+        <button type="button" data-rmin="10" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">10m</button>
+      </div>
+    </div>
+    <label class="flex items-center justify-between gap-2 rounded-2xl bg-black/35 border border-emerald-400/30 px-3.5 py-2.5 text-sm text-emerald-100 font-semibold cursor-pointer">
+      <span>🚪 Allow Late Joining</span>
+      <input id="race-setup-late" type="checkbox" checked class="accent-emerald-400 w-4 h-4" />
+    </label>
+    <label class="flex items-center justify-between gap-2 rounded-2xl bg-black/35 border border-emerald-400/30 px-3.5 py-2.5 text-sm text-emerald-100 font-semibold cursor-pointer">
+      <span>🔀 Shuffle Questions (Per Player)</span>
+      <input id="race-setup-shuffle" type="checkbox" checked class="accent-sky-400 w-4 h-4" />
+    </label>
+    <button id="btn-open-race-lobby" type="button" class="gem-btn gem-bolt py-3.5 text-lg font-bold text-slate-950">
+      <span class="gem-sweep"></span>🏁 Open Race Lobby!
+    </button>
+  </div>
+</div>
+
+<!-- V13: Dedicated Independent Race Lobby (NO leaderboard overlapping QR!) -->
+<div id="host-race-lobby" class="hidden fixed inset-0 z-[45] bg-gradient-to-b from-[#042419] to-[#050d0e] p-3 sm:p-5 flex flex-col gap-3">
+  <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race Lobby</span>
+      <span id="race-lobby-meta" class="text-xs font-bold text-emerald-200">5 min • Late Join ON • Per-Player Shuffle</span>
+    </div>
+    <button id="btn-race-lobby-back" type="button" class="gem-btn gem-obsidian px-3 py-1.5 text-xs font-bold">← Back to Teacher Lobby</button>
+  </div>
+  <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+    <div class="lg:col-span-5 glass-panel rounded-3xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+      <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold">Race Join Code</div>
+      <div id="race-lobby-code" class="font-game font-bold text-[clamp(2.2rem,5vw,3.6rem)] tracking-widest text-yellow-200 leading-none select-all">------</div>
+      <div id="race-lobby-qr" class="bg-white p-3.5 rounded-3xl shadow-[0_0_32px_rgba(250,204,21,0.4)] qr-box flex items-center justify-center" style="width:clamp(180px,36vh,300px);height:clamp(180px,36vh,300px);"></div>
+      <div class="text-xs font-bold text-amber-200 uppercase tracking-wider">Scan to Join Independent Race</div>
+    </div>
+    <div class="lg:col-span-7 glass-panel rounded-3xl p-4 flex flex-col gap-3 min-h-0">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-game font-bold text-xl text-emerald-100">🏁 Racers Ready (<span id="race-lobby-count" class="text-yellow-200">0</span>)</h2>
+        <button id="btn-race-lobby-start" type="button" class="gem-btn gem-leaf px-6 py-2.5 text-base font-bold">🚀 Start Race Now!</button>
+      </div>
+      <div id="race-lobby-players" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 content-start"></div>
+    </div>
   </div>
 </div>
 </body>
