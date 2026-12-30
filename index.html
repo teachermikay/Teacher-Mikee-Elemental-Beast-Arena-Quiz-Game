@@ -2809,6 +2809,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       state.stuRaceTotalQ = msg.payload.totalQ || 0;
       state.stuRaceShuffle = !!msg.payload.shuffle;
       state.stuRaceChestsEnabled = msg.payload.chestsEnabled !== false;
+      state.stuScore = 0;
+      state.stuStreak = 0;
+      state.stuCorrect = 0;
+      state.stuWrong = 0;
+      state._stuPrevRank = 0;
       state.stuDoubleLeft = 0;
       state.stuHasShield = false;
       state.stuFrozenUntil = 0;
@@ -2818,6 +2823,20 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       state.stuRaceStartedUI = false;
       state.stuRaceActive = true;
       state.stuAnsweredQ = -1;
+      if ($('stu-hud-score')) $('stu-hud-score').textContent = '0';
+      if ($('stu-hud-streak')) $('stu-hud-streak').textContent = '0';
+      if ($('modal-race-chest')) $('modal-race-chest').classList.add('hidden');
+      if ($('stu-frost-overlay')) $('stu-frost-overlay').classList.add('hidden');
+      if ($('stu-chest-pill')) {
+        $('stu-chest-pill').textContent = '🎁 0/3';
+        $('stu-chest-pill').classList.toggle('hidden', !state.stuRaceChestsEnabled);
+      }
+      // Auto-retry sync if RACE_Q_ITEM #0 hasn't arrived in 1.8s (prevents stuck 'Race Loading...')
+      setTimeout(() => {
+        if (state.stuRaceActive && !state.stuRaceStartedUI && state.view === 'student') {
+          broadcastLocal('RACE_SYNC_REQ', { room: state.stuRoom, id: state.stuId });
+        }
+      }, 1800);
       $('student-wait-card').classList.add('hidden');
       $('student-end-card').classList.add('hidden');
       $('student-play-card').classList.remove('hidden');
@@ -2988,6 +3007,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         }
       }
     } else if (msg.type === 'RACE_END' && state.view === 'student' && msg.room === state.stuRoom) {
+      if ($('modal-race-chest')) $('modal-race-chest').classList.add('hidden');
+      if ($('stu-frost-overlay')) $('stu-frost-overlay').classList.add('hidden');
+      if ($('stu-chest-pill')) $('stu-chest-pill').classList.add('hidden');
       state.stuRaceActive = false;
       state.stuRaceFinished = false;
       const lb = msg.payload.leaderboard || [];
@@ -4106,7 +4128,12 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if (usedDouble) {
         $('stu-status-title').innerHTML = `⚡ DOUBLE ×2! <span class="text-yellow-300">+${pts.toLocaleString()} pts</span>`;
       }
-      const unlockChest = ok && state.stuRaceChestsEnabled && state.stuCorrect > 0 && (state.stuCorrect % 3 === 0);
+      const chestProg = state.stuCorrect % 3;
+      if ($('stu-chest-pill') && state.stuRaceChestsEnabled) {
+        $('stu-chest-pill').textContent = (ok && chestProg === 0 && state.stuCorrect > 0) ? '🎁 OPEN!' : `🎁 ${chestProg}/3`;
+        $('stu-chest-pill').classList.remove('hidden');
+      }
+      const unlockChest = ok && state.stuRaceChestsEnabled && state.stuCorrect > 0 && (chestProg === 0);
       const delayMs = unlockChest ? 650 : (ok ? 900 : 1400);
       setTimeout(() => {
         if (!state.stuRaceActive) return;
@@ -4562,6 +4589,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('btn-play-again').onclick = () => {
       sfx.click();
       if (state.livePaceMode === 'independent') {
+        if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
+        clearInterval(state.hostTimerInterval);
         state.players.forEach(p => {
           p.score = 0; p.correct = 0; p.wrong = 0; p.streak = 0;
           p._lastDelta = 0; p._lastAnswerTs = 0; p._rankDelta = 0; p._rankUpTs = 0;
@@ -4572,8 +4601,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         state._raceUpdateCount = 0;
         state.phase = 'play';
         state.qIndex = 0;
-        showHostSubView('play');
-        startIndependentRaceHost();
+        if ($('host-end')) $('host-end').classList.add('hidden');
+        if ($('host-play')) $('host-play').classList.add('hidden');
+        if ($('host-lobby')) $('host-lobby').classList.add('hidden');
+        runCountdownSequence(() => startIndependentRaceHost());
       } else {
         startBattle();
       }
@@ -5598,6 +5629,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function startIndependentRaceHost() {
+    if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
+    clearInterval(state.hostTimerInterval);
     precompressAllQuizThumbs();
     state.raceProgress = {};
     state.raceFinishers = [];
