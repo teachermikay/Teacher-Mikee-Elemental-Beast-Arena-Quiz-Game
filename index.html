@@ -4109,9 +4109,6 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const unlockChest = ok && state.stuRaceChestsEnabled && state.stuCorrect > 0 && (state.stuCorrect % 3 === 0);
       const delayMs = unlockChest ? 650 : (ok ? 900 : 1400);
       setTimeout(() => {
-        if (unlockChest && state.stuRaceActive) {
-          openRaceChestPicker();
-        }
         if (!state.stuRaceActive) return;
         let targetIdx = nextIdx;
         if (done) {
@@ -4122,9 +4119,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           toast(`🔄 Lap ${state.stuRaceLap}! Questions reshuffled — keep racing!`, 'gold');
         }
         state.stuRaceIdx = targetIdx;
-        const nq = state.stuRaceQuestions[targetIdx];
-        if (true) {
-          if (!nq) return;
+        let nq = state.stuRaceQuestions[targetIdx];
+        if (!nq) { targetIdx = 0; state.stuRaceIdx = 0; nq = state.stuRaceQuestions.find(Boolean); }
+        if (nq) {
           fbBanner.classList.add('hidden');
           const qw = $('stu-q-wrap'), pb = $('stu-powerup-bar'), pad = $('stu-answer-pad');
           qw.classList.remove('hidden', 'reveal-pop'); void qw.offsetWidth; qw.classList.add('reveal-pop');
@@ -4138,6 +4135,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           renderStudentAnswerPad(nq, targetIdx);
           pad.classList.add('tap-guard');
           setTimeout(() => pad.classList.remove('tap-guard'), 360);
+        }
+        // Always open optional Chest AFTER next question is safely rendered!
+        if (unlockChest && state.stuRaceActive) {
+          try { if (typeof openRaceChestPicker === 'function') openRaceChestPicker(); } catch (e) {}
         }
       }, delayMs);
       return;
@@ -4558,7 +4559,25 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('btn-close-scoreboard-modal').onclick = () => { sfx.click(); $('modal-scoreboard').classList.add('hidden'); };
     $('btn-modal-export-scores').onclick = exportScoresCSV;
     $('btn-export-scores').onclick = exportScoresCSV;
-    $('btn-play-again').onclick = startBattle;
+    $('btn-play-again').onclick = () => {
+      sfx.click();
+      if (state.livePaceMode === 'independent') {
+        state.players.forEach(p => {
+          p.score = 0; p.correct = 0; p.wrong = 0; p.streak = 0;
+          p._lastDelta = 0; p._lastAnswerTs = 0; p._rankDelta = 0; p._rankUpTs = 0;
+        });
+        state.answers = [];
+        state.raceProgress = {};
+        state.raceFinishers = [];
+        state._raceUpdateCount = 0;
+        state.phase = 'play';
+        state.qIndex = 0;
+        showHostSubView('play');
+        startIndependentRaceHost();
+      } else {
+        startBattle();
+      }
+    };
     $('btn-end-to-lobby').onclick = () => {
       try {
         sfx.click();
@@ -6125,8 +6144,17 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       setTimeout(() => { modal.classList.add('hidden'); }, 1900);
     };
 
+    let picked = false;
+    const autoCloseTimer = setTimeout(() => {
+      if (!picked) { modal.classList.add('hidden'); }
+    }, 10000);
     grid.querySelectorAll('[data-chest]').forEach(btn => {
-      btn.onclick = () => pickReward();
+      btn.onclick = () => {
+        if (picked) return;
+        picked = true;
+        clearTimeout(autoCloseTimer);
+        pickReward();
+      };
     });
   }
 
