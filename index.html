@@ -986,7 +986,9 @@
   #modal-team-setup.hidden,
   #modal-race-setup.hidden,
   #host-race-lobby.hidden,
-  #host-race-overlay.hidden {
+  #host-race-overlay.hidden,
+  #modal-race-chest.hidden,
+  #stu-frost-overlay.hidden {
     display: none !important;
   }
   .tap-guard {
@@ -1076,6 +1078,60 @@
   .team-opts-grid[data-teams="4"][data-opts="2"] > .gem-btn:not(.tile-chip) {
     font-size: clamp(1.6rem, 3vw, 2.7rem) !important;
   }
+
+  /* V27: Premium Live Race Leaderboard & Player Effects */
+  @keyframes raceCardPop {
+    0% { transform: scale(1); filter: brightness(1); }
+    28% { transform: scale(1.028); filter: brightness(1.18); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+  @keyframes raceRankUp {
+    0% { transform: translateY(14px) scale(0.98); box-shadow: 0 0 0 0 rgba(52,211,153,0.75); }
+    45% { transform: translateY(-4px) scale(1.025); box-shadow: 0 0 28px 4px rgba(52,211,153,0.55); }
+    100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgba(52,211,153,0); }
+  }
+  @keyframes raceFloatPts {
+    0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+    18% { opacity: 1; transform: translateY(-4px) scale(1.12); }
+    80% { opacity: 1; transform: translateY(-20px) scale(1); }
+    100% { opacity: 0; transform: translateY(-34px) scale(0.92); }
+  }
+  @keyframes raceWrongShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    45% { transform: translateX(6px); }
+    70% { transform: translateX(-4px); }
+  }
+  @keyframes raceOrbDrift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.28; }
+    50% { transform: translate3d(18px, -14px, 0) scale(1.12); opacity: 0.42; }
+  }
+  @keyframes raceShimmerBar {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+  .race-hit-pop { animation: raceCardPop 0.55s cubic-bezier(.22,1,.36,1) both; }
+  .race-rank-up { animation: raceRankUp 0.72s cubic-bezier(.22,1,.36,1) both; }
+  .race-wrong-shake { animation: raceWrongShake 0.42s ease-in-out both; }
+  .race-float-pts {
+    animation: raceFloatPts 1.35s ease-out forwards;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.65);
+  }
+  .race-score-shimmer {
+    background: linear-gradient(90deg, #f59e0b 0%, #fde047 38%, #6ee7b7 68%, #f59e0b 100%);
+    background-size: 200% 100%;
+    animation: raceShimmerBar 3.2s linear infinite;
+  }
+  .race-ambient-orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(42px);
+    pointer-events: none;
+    z-index: 0;
+    animation: raceOrbDrift 9s ease-in-out infinite;
+  }
+  #host-race-overlay > * { position: relative; z-index: 1; }
+  #host-race-overlay .race-ambient-orb { position: absolute !important; z-index: 0 !important; }
 </style>
 
 
@@ -1936,6 +1992,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
 <!-- V11: Independent Racing Scoreboard Panel (shown inside host-play when pace=independent) -->
 <div id="host-race-overlay" style="background:radial-gradient(ellipse at top,#063526 0%,#031510 58%,#020807 100%);" class="hidden fixed inset-0 z-[60] p-3 sm:p-5 flex flex-col gap-3">
+  <div class="race-ambient-orb" style="width:280px;height:280px;top:-60px;left:8%;background:rgba(16,185,129,0.45);"></div>
+  <div class="race-ambient-orb" style="width:300px;height:300px;bottom:-80px;right:6%;background:rgba(250,204,21,0.32);animation-delay:-4s;"></div>
+  <div class="race-ambient-orb" style="width:220px;height:220px;top:38%;right:22%;background:rgba(56,189,248,0.28);animation-delay:-2s;"></div>
   <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
     <div class="flex items-center gap-2.5">
       <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race</span>
@@ -2115,6 +2174,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         <input id="ls-late-join" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5" />
         <span>🚪 Late Join</span>
       </label>
+      <label class="col-span-full flex items-center justify-center gap-2 rounded-xl bg-amber-500/15 border border-amber-300/40 px-3 py-2 cursor-pointer text-amber-100 font-bold">
+        <input id="ls-chests" type="checkbox" checked class="accent-amber-400 w-4 h-4" />
+        <span>🎁 Elemental Chests (×2 • Steal • Frost • Shield • Bonus)</span>
+      </label>
     </div>
 
     <!-- Footer Buttons -->
@@ -2222,6 +2285,33 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 </div>
 
 <!-- Modal: Live Late-Join Student QR Popup -->
+
+<!-- V28: Elemental Chest Mystery Picker (Student Device) -->
+<div id="modal-race-chest" class="hidden fixed inset-0 z-[95] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-md text-center pop-in border border-amber-300/60 shadow-[0_0_40px_rgba(250,204,21,0.35)]">
+    <div class="text-xs uppercase tracking-widest text-amber-300 font-black">Streak Unlocked!</div>
+    <h3 class="font-game font-bold text-2xl sm:text-3xl text-yellow-100 mt-1">Pick a Mystery Chest!</h3>
+    <p id="chest-sub" class="text-xs text-emerald-200/85 mt-1 mb-4">Tap 1 chest for a surprise Elemental Power-Up!</p>
+    <div id="chest-grid" class="grid grid-cols-3 gap-3 mb-3">
+      <button type="button" data-chest="0" class="gem-btn gem-bolt py-6 text-4xl hover:scale-105 transition-transform">🎁</button>
+      <button type="button" data-chest="1" class="gem-btn gem-cosmic py-6 text-4xl hover:scale-105 transition-transform">🎁</button>
+      <button type="button" data-chest="2" class="gem-btn gem-fire py-6 text-4xl hover:scale-105 transition-transform">🎁</button>
+    </div>
+    <div id="chest-result" class="hidden py-3 px-4 rounded-2xl bg-black/45 border border-yellow-300/40 text-center">
+      <div id="chest-res-icon" class="text-5xl mb-1 pop-in"></div>
+      <div id="chest-res-title" class="font-game font-bold text-xl text-yellow-200"></div>
+      <div id="chest-res-desc" class="text-xs text-emerald-100 mt-1"></div>
+    </div>
+  </div>
+</div>
+
+<!-- V28: Frost Strike Freeze Overlay (Student Device) -->
+<div id="stu-frost-overlay" class="hidden fixed inset-0 z-[96] flex flex-col items-center justify-center p-6 text-center pointer-events-auto" style="background:radial-gradient(circle, rgba(125,211,252,0.55) 0%, rgba(14,116,144,0.82) 65%, rgba(8,47,73,0.92) 100%); backdrop-filter:blur(4px);">
+  <div class="text-7xl mb-2 animate-bounce">🧊</div>
+  <div class="font-game font-bold text-4xl text-white drop-shadow-lg">FROZEN!</div>
+  <div id="stu-frost-sub" class="text-sm font-bold text-sky-100 mt-1">Someone hit you with a Frost Strike!</div>
+  <div id="stu-frost-timer" class="font-game font-bold text-5xl text-yellow-200 mt-3 tabular-nums">3</div>
+</div>
 
 <script>
 (() => {
@@ -2718,6 +2808,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       state.stuRaceQuestions = new Array(msg.payload.totalQ || 0).fill(null);
       state.stuRaceTotalQ = msg.payload.totalQ || 0;
       state.stuRaceShuffle = !!msg.payload.shuffle;
+      state.stuRaceChestsEnabled = msg.payload.chestsEnabled !== false;
+      state.stuDoubleLeft = 0;
+      state.stuHasShield = false;
+      state.stuFrozenUntil = 0;
+      state.stuRaceLbCache = [];
       state.stuRaceIdx = 0;
       state.stuRaceLap = 1;
       state.stuRaceStartedUI = false;
@@ -2760,13 +2855,21 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     } else if (msg.type === 'RACE_TICK' && state.view === 'student' && msg.room === state.stuRoom && state.stuRaceActive) {
       $('stu-timer-text').textContent = formatRaceClock(msg.payload.leftSec);
       const lb = msg.payload.leaderboard || [];
+      state.stuRaceLbCache = lb;
       const myR = lb.findIndex(p => p.id === state.stuId) + 1;
+      if (myR > 0) {
+        const prevR = state._stuPrevRank || myR;
+        if (myR < prevR) {
+          toast(myR === 1 ? '👑 You took 1st place!' : `▲ Rank up! You are now #${myR}!`, myR === 1 ? 'gold' : 'emerald');
+        }
+        state._stuPrevRank = myR;
+      }
       if (state.stuRaceFinished && myR > 0) {
         $('stu-status-sub').textContent = `Live Rank: #${myR} • Final Score: ${state.stuScore.toLocaleString()} pts • 🔥 Streak: ${state.stuStreak}`;
       }
     } else if (msg.type === 'RACE_SYNC_REQ' && state.view === 'host' && msg.room === state.roomCode && state.raceActive && state.raceAllowLate) {
       const lq = state._raceLiteQs || [];
-      broadcastLocal('RACE_START', { room: state.roomCode, totalSec: state.raceLeftSec, totalQ: lq.length, shuffle: !!state.raceShuffle, allowLate: true });
+      broadcastLocal('RACE_START', { room: state.roomCode, totalSec: state.raceLeftSec, totalQ: lq.length, shuffle: !!state.raceShuffle, allowLate: true, chestsEnabled: !!state.raceChests });
       lq.forEach((item, idx) => setTimeout(() => { if (state.raceActive) broadcastLocal('RACE_Q_ITEM', { room: state.roomCode, idx, totalQ: lq.length, q: item }); }, 150 + idx * 180));
     } else if (msg.type === 'RACE_PROGRESS' && state.view === 'host' && String(msg.room || '').trim().toUpperCase() === String(state.roomCode || '').trim().toUpperCase() && (state.livePaceMode === 'independent' || state.raceActive)) {
       const rp = msg.payload;
@@ -2796,8 +2899,17 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           pl.correct = Math.max(pl.correct || 0, Number(rp.correct || 0));
           pl.wrong = Math.max(pl.wrong || 0, Number(rp.wrong || 0));
         }
+        const nowHit = Date.now();
         pl._lastDelta = rp.isCorrect ? (rp.pts || 1000) : 0;
-        pl._lastDeltaTs = Date.now();
+        pl._lastDeltaTs = nowHit;
+        pl._lastAnswerTs = nowHit;
+        pl._lastCorrect = !!rp.isCorrect;
+        const afterRankIdx = getRankedPlayers().findIndex(x => x.id === pl.id);
+        const beforeRankIdx = prevRanked.findIndex(x => x.id === pl.id);
+        if (beforeRankIdx !== -1 && afterRankIdx !== -1 && afterRankIdx < beforeRankIdx) {
+          pl._rankDelta = beforeRankIdx - afterRankIdx;
+          pl._rankUpTs = nowHit;
+        }
         state._raceUpdateCount = (state._raceUpdateCount || 0) + 1;
         const syncEl = $('race-sync-badge');
         if (syncEl) {
@@ -2838,6 +2950,42 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           pushRaceTicker(`👑 ${newTop.name} surged into #1 LEAD!`);
         }
         renderRaceScoreboardNow();
+      }
+    } else if (msg.type === 'RACE_POWER_EVENT' && state.view === 'host' && String(msg.room || '').trim().toUpperCase() === String(state.roomCode || '').trim().toUpperCase()) {
+      const ev = msg.payload || {};
+      if (ev.text) { pushRaceTicker(ev.text); try { sfx.powerup(); } catch (e) {} }
+      if (ev.kind === 'steal' && ev.targetId && ev.amount > 0) {
+        const tgt = state.players.find(p => p.id === ev.targetId);
+        if (tgt) tgt.score = Math.max(0, (tgt.score || 0) - ev.amount);
+        renderRaceScoreboardNow();
+      }
+    } else if (msg.type === 'RACE_ATTACK' && state.view === 'student' && String(msg.room || '').trim().toUpperCase() === String(state.stuRoom || '').trim().toUpperCase() && state.stuRaceActive) {
+      const atk = msg.payload || {};
+      if (atk.targetId !== state.stuId) return;
+      if (state.stuHasShield) {
+        state.stuHasShield = false;
+        toast(`🛡️ Shield blocked ${atk.fromName || 'a rival'}'s ${atk.kind === 'frost' ? 'Frost Strike' : 'Steal'}!`, 'emerald');
+        try { sfx.powerup(); } catch (e) {}
+        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'shield', text: `🛡️ ${state.stuName}'s Shield blocked ${atk.fromName || 'a rival'}!` });
+        return;
+      }
+      if (atk.kind === 'frost') {
+        triggerStudentFrost(atk.fromName || 'A rival');
+      } else if (atk.kind === 'steal') {
+        const loss = Math.min(state.stuScore || 0, Number(atk.amount || 200));
+        state.stuScore = Math.max(0, (state.stuScore || 0) - loss);
+        $('stu-hud-score').textContent = state.stuScore.toLocaleString();
+        toast(`🌊 ${atk.fromName || 'A rival'} stole ${loss} pts!`, 'rose');
+        try { sfx.wrong(); } catch (e) {}
+        if (state.mode === 'supabase' && state.sbClient) {
+          try {
+            state.sbClient.from('arena_players').upsert({
+              id: state.stuId, room_code: state.stuRoom, name: state.stuName,
+              avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak,
+              correct: state.stuCorrect, wrong: state.stuWrong
+            }).then(() => {}).catch(() => {});
+          } catch (e) {}
+        }
       }
     } else if (msg.type === 'RACE_END' && state.view === 'student' && msg.room === state.stuRoom) {
       state.stuRaceActive = false;
@@ -3912,7 +4060,13 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const rq = state.stuRaceQuestions[state.stuRaceIdx];
       if (!rq) return;
       const ok = checkQuestionAnswer(rq, choice);
-      const pts = ok ? (1000 + Math.min(5, state.stuStreak) * 150) : 0;
+      let pts = ok ? (1000 + Math.min(5, state.stuStreak) * 150) : 0;
+      let usedDouble = false;
+      if (ok && state.stuDoubleLeft > 0) {
+        pts *= 2;
+        state.stuDoubleLeft--;
+        usedDouble = true;
+      }
       if (ok) { state.stuScore += pts; state.stuStreak++; state.stuCorrect++; sfx.correct(); }
       else { state.stuStreak = 0; state.stuWrong++; sfx.wrong(); }
       $('stu-hud-score').textContent = state.stuScore.toLocaleString();
@@ -3938,18 +4092,26 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       void fbBanner.offsetWidth;
       const avSvg = getAvatar(state.stuAvatar).svg;
       if (ok) {
-        fbBanner.classList.add('reveal-correct-card', 'reveal-pop');
+        fbBanner.classList.add('reveal-correct-card', 'race-hit-pop');
+        if (state.stuStreak >= 3) { try { launchConfetti(650); } catch (e) {} }
         $('stu-status-icon').innerHTML = `<div class="w-24 h-24 sm:w-32 sm:h-32 mx-auto mb-2 float-slow rounded-full ${getStreakAuraClass(state.stuStreak)}">${avSvg}</div>`;
-        $('stu-status-title').innerHTML = `🎉 CORRECT! <span class="text-yellow-300">+${pts.toLocaleString()} pts</span>`;
+        $('stu-status-title').innerHTML = `${state.stuStreak >= 3 ? '🔥 ON FIRE! ' : '🎉 CORRECT! '}<span class="text-yellow-300">+${pts.toLocaleString()} pts</span>`;
         $('stu-status-sub').innerHTML = `🔥 Streak <strong>${state.stuStreak}</strong> • Score: <strong>${state.stuScore.toLocaleString()} pts</strong>`;
       } else {
-        fbBanner.classList.add('reveal-wrong-card', 'reveal-pop');
+        fbBanner.classList.add('reveal-wrong-card', 'race-wrong-shake');
         $('stu-status-icon').innerHTML = `<div class="w-24 h-24 sm:w-32 sm:h-32 mx-auto mb-2 float-slow">${avSvg}</div>`;
         $('stu-status-title').textContent = '❌ Not Quite! +0 pts';
         $('stu-status-sub').innerHTML = `Correct answer: <strong class="text-yellow-200">${formatCorrectAnswerText(rq)}</strong>`;
       }
-      const delayMs = ok ? 900 : 1400;
+      if (usedDouble) {
+        $('stu-status-title').innerHTML = `⚡ DOUBLE ×2! <span class="text-yellow-300">+${pts.toLocaleString()} pts</span>`;
+      }
+      const unlockChest = ok && state.stuRaceChestsEnabled && state.stuCorrect > 0 && (state.stuCorrect % 3 === 0);
+      const delayMs = unlockChest ? 650 : (ok ? 900 : 1400);
       setTimeout(() => {
+        if (unlockChest && state.stuRaceActive) {
+          openRaceChestPicker();
+        }
         if (!state.stuRaceActive) return;
         let targetIdx = nextIdx;
         if (done) {
@@ -5367,8 +5529,13 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const acc = totAns > 0 ? Math.round(((p.correct || 0) / totAns) * 100) : 0;
       const medal = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
       const aura = getStreakAuraClass(p.streak);
-      const showDelta = p._lastDelta > 0 && p._lastDeltaTs && (nowTs - p._lastDeltaTs < 2400);
-      const justPop = state._lastScoredId === p.id ? 'reveal-pop ring-2 ring-emerald-300' : '';
+      const showDelta = p._lastDelta > 0 && p._lastDeltaTs && (nowTs - p._lastDeltaTs < 1500);
+      const justHit = !!(p._lastAnswerTs && (nowTs - p._lastAnswerTs < 900));
+      const justRankedUp = !!(p._rankDelta > 0 && p._rankUpTs && (nowTs - p._rankUpTs < 2100));
+      const hitCls = justRankedUp
+        ? 'race-rank-up ring-2 ring-emerald-300'
+        : (justHit ? (p._lastCorrect ? 'race-hit-pop ring-2 ring-yellow-300/80' : 'race-wrong-shake ring-2 ring-rose-400/75') : '');
+      const justPop = hitCls;
       const rowPad = compact ? 'p-2.5 gap-2' : 'p-3.5 sm:p-4 gap-3';
       const avSize = compact ? 'w-11 h-11' : 'w-14 h-14 sm:w-16 sm:h-16';
       const scoreSize = compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-4xl';
@@ -5388,15 +5555,16 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
               <span class="px-1.5 py-0.5 rounded bg-black/40 border border-emerald-400/30 text-[11px] text-emerald-200">${acc}% acc</span>
             </div>
           </div>
-          <div class="text-right shrink-0 flex flex-col items-end">
-            ${showDelta ? `<div class="text-xs font-black text-emerald-300 leading-none mb-0.5 pop-in">+${p._lastDelta.toLocaleString()}</div>` : ''}
+          <div class="text-right shrink-0 flex flex-col items-end relative">
+            ${justRankedUp ? `<div class="px-1.5 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/60 text-[10px] font-black text-emerald-200 leading-none mb-0.5">▲${p._rankDelta}</div>` : ''}
+            ${showDelta ? `<div class="race-float-pts text-xs sm:text-sm font-black text-yellow-200 leading-none absolute -top-2 right-0 pointer-events-none">+${p._lastDelta.toLocaleString()}</div>` : ''}
             <div class="font-game font-bold ${scoreSize} text-yellow-200 leading-none tabular-nums">${p.score.toLocaleString()}</div>
             <div class="text-[10px] text-emerald-300 font-bold tracking-wider">PTS</div>
           </div>
         </div>
         <div class="flex flex-col gap-1.5">
           <div class="w-full ${barH} rounded-full bg-black/55 overflow-hidden border border-yellow-300/30">
-            <div class="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-300 transition-all duration-500 ease-out rounded-full" style="width:${scorePct}%"></div>
+            <div class="h-full race-score-shimmer transition-all duration-500 ease-out rounded-full" style="width:${scorePct}%"></div>
           </div>
           <div class="w-full h-1.5 rounded-full bg-black/45 overflow-hidden">
             <div class="h-full bg-sky-400 transition-all duration-500 ease-out rounded-full" style="width:${pct}%"></div>
@@ -5450,7 +5618,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const doStream = () => {
       broadcastLocal('RACE_START', {
         room: state.roomCode, totalSec: state.raceTotalSec, totalQ: liteQs.length,
-        shuffle: !!state.raceShuffle, allowLate: !!state.raceAllowLate
+        shuffle: !!state.raceShuffle, allowLate: !!state.raceAllowLate, chestsEnabled: !!state.raceChests
       });
       // Stream questions ONE BY ONE (180ms apart) so Supabase NEVER drops oversized packets!
       liteQs.forEach((lq, idx) => {
@@ -5816,6 +5984,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       state.defaultTime = state.lsQTime;
       state.lightningEnabled = !!$('ls-lightning')?.checked;
       state.raceAllowLate = !!$('ls-late-join')?.checked;
+      state.raceChests = !!$('ls-chests')?.checked;
       state.raceShuffle = doShuffle;
       if ($('host-default-time')) $('host-default-time').value = String(state.lsQTime);
       if ($('host-lightning-toggle')) $('host-lightning-toggle').checked = state.lightningEnabled;
@@ -5867,6 +6036,99 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       switchView('home');
     };
   })();
+
+
+  /* ==================== V28: ELEMENTAL CHEST POWER-UPS ==================== */
+  function triggerStudentFrost(fromName) {
+    const ov = $('stu-frost-overlay');
+    if (!ov) return;
+    let left = 3;
+    if ($('stu-frost-sub')) $('stu-frost-sub').textContent = `${fromName} hit you with a Frost Strike!`;
+    if ($('stu-frost-timer')) $('stu-frost-timer').textContent = String(left);
+    ov.classList.remove('hidden');
+    try { sfx.wrong(); } catch (e) {}
+    const iv = setInterval(() => {
+      left--;
+      if ($('stu-frost-timer')) $('stu-frost-timer').textContent = String(Math.max(0, left));
+      if (left <= 0 || !state.stuRaceActive) {
+        clearInterval(iv);
+        ov.classList.add('hidden');
+      }
+    }, 1000);
+  }
+
+  function openRaceChestPicker() {
+    const modal = $('modal-race-chest');
+    const grid = $('chest-grid');
+    const res = $('chest-result');
+    if (!modal || !grid || !res) return;
+    grid.classList.remove('hidden');
+    res.classList.add('hidden');
+    if ($('chest-sub')) $('chest-sub').textContent = 'Tap 1 chest for a surprise Elemental Power-Up!';
+    modal.classList.remove('hidden');
+    try { sfx.powerup(); } catch (e) {}
+
+    const pickReward = () => {
+      const pool = ['double', 'steal', 'frost', 'shield', 'bonus'];
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      const rivals = (state.stuRaceLbCache || []).filter(p => p.id !== state.stuId && p.name);
+      const target = rivals.length > 0 ? rivals[Math.floor(Math.random() * Math.min(3, rivals.length))] : null;
+
+      let icon = '🎁', title = '', desc = '';
+      if (chosen === 'double') {
+        state.stuDoubleLeft = 2;
+        icon = '⚡'; title = 'Double Points ×2!'; desc = 'Your next 2 correct answers earn DOUBLE points!';
+        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'double', text: `⚡ ${state.stuName} activated Double Points (×2)!` });
+      } else if (chosen === 'shield') {
+        state.stuHasShield = true;
+        icon = '🍃'; title = 'Nature Shield!'; desc = 'Blocks the next Steal or Frost Strike automatically!';
+        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'shield', text: `🍃 ${state.stuName} equipped a Nature Shield!` });
+      } else if (chosen === 'steal' && target) {
+        const amt = 150 + Math.floor(Math.random() * 4) * 50; // 150, 200, 250, 300
+        state.stuScore += amt;
+        $('stu-hud-score').textContent = state.stuScore.toLocaleString();
+        icon = '🌊'; title = `Elemental Steal! +${amt}`; desc = `You stole ${amt} pts from ${target.name}!`;
+        broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'steal', targetId: target.id, fromName: state.stuName, amount: amt });
+        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'steal', targetId: target.id, amount: amt, text: `🌊 ${state.stuName} stole ${amt} pts from ${target.name}!` });
+      } else if (chosen === 'frost' && target) {
+        icon = '🧊'; title = 'Frost Strike!'; desc = `You froze ${target.name} for 3 seconds!`;
+        broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'frost', targetId: target.id, fromName: state.stuName });
+        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'frost', text: `🧊 ${state.stuName} froze ${target.name} for 3 seconds!` });
+      } else {
+        const bonus = 250 + Math.floor(Math.random() * 8) * 50; // 250..600
+        state.stuScore += bonus;
+        $('stu-hud-score').textContent = state.stuScore.toLocaleString();
+        icon = '🎁'; title = `Mystery Bonus! +${bonus}`; desc = 'Instant bonus points added to your score!';
+        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'bonus', text: `🎁 ${state.stuName} found a +${bonus} Mystery Bonus!` });
+      }
+
+      if (chosen === 'bonus' || (chosen === 'steal' && target)) {
+        try { launchConfetti(800); } catch (e) {}
+        broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: state.stuRaceIdx, lap: state.stuRaceLap || 1, done: false, isCorrect: true, pts: 0 });
+        if (state.mode === 'supabase' && state.sbClient) {
+          try {
+            state.sbClient.from('arena_players').upsert({
+              id: state.stuId, room_code: state.stuRoom, name: state.stuName,
+              avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak,
+              correct: state.stuCorrect, wrong: state.stuWrong
+            }).then(() => {}).catch(() => {});
+          } catch (e) {}
+        }
+      }
+
+      grid.classList.add('hidden');
+      res.classList.remove('hidden');
+      $('chest-res-icon').textContent = icon;
+      $('chest-res-title').textContent = title;
+      $('chest-res-desc').textContent = desc;
+      try { sfx.fanfare(); } catch (e) {}
+      setTimeout(() => { modal.classList.add('hidden'); }, 1900);
+    };
+
+    grid.querySelectorAll('[data-chest]').forEach(btn => {
+      btn.onclick = () => pickReward();
+    });
+  }
 
   wireV5Events();
     syncQuizMetaUI();
