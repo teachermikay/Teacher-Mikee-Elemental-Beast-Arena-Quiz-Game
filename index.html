@@ -2805,18 +2805,21 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           syncEl.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[11px] font-bold text-emerald-200';
         }
         state._lastScoredId = pl.id;
-        const newRanked = getRankedPlayers();
-        if (newRanked[0] && prevLeaderId && newRanked[0].id !== prevLeaderId && newRanked[0].score > 0) {
-          sfx.powerup();
-          pushRaceTicker(`👑 ${newRanked[0].name} took 1st place!`);
-        }
-        if (rp.isCorrect) {
-          sfx.correct();
-          if (pl.streak >= 3) { sfx.powerup(); pushRaceTicker(`🔥 ${pl.name} hit a ${pl.streak}× Streak!`); }
-        } else {
-          sfx.wrong();
-        }
-        state.raceProgress[pl.id] = { qIdx: rp.qIdx, lap: rp.lap || 1, done: false, finishRank: 0 }; renderRaceScoreboardNow();
+        state.raceProgress[pl.id] = { qIdx: Number(rp.qIdx || 0), lap: Number(rp.lap || 1), done: false, finishRank: 0 };
+        renderRaceScoreboardNow();
+        try {
+          const newRanked = getRankedPlayers();
+          if (newRanked[0] && prevLeaderId && newRanked[0].id !== prevLeaderId && newRanked[0].score > 0) {
+            sfx.powerup();
+            pushRaceTicker(`👑 ${newRanked[0].name} took 1st place!`);
+          }
+          if (rp.isCorrect) {
+            sfx.correct();
+            if (pl.streak >= 3) { sfx.powerup(); pushRaceTicker(`🔥 ${pl.name} hit a ${pl.streak}× Streak!`); }
+          } else {
+            sfx.wrong();
+          }
+        } catch (sfxErr) {}
         if (rp.done && !state.raceFinishers.includes(pl.id)) {
           state.raceFinishers.push(pl.id);
           const fPos = state.raceFinishers.length;
@@ -5339,6 +5342,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     _raceLbThrottle = setTimeout(() => { _raceLbThrottle = null; renderRaceScoreboardInner(); }, 180);
   }
   function renderRaceScoreboardInner() {
+    try {
     const grid = $('race-lb-grid');
     if (!grid) return;
     const totalQ = Math.max(1, state.quiz.questions.length);
@@ -5400,6 +5404,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         </div>
       </div>`;
     }).join('');
+    } catch (err) {
+      const t = $('race-battle-ticker');
+      if (t) t.textContent = '⚠️ Board render err: ' + (err && err.message ? err.message : String(err));
+    }
   }
 
   function startIndependentRaceHost() {
@@ -5418,7 +5426,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     state._raceUpdateCount = 0;
     if ($('race-sync-badge')) $('race-sync-badge').textContent = '🟢 Live • 0 updates';
     sfx.startBGM('battle');
-    pushRaceTicker(`🏁 Race started! ${state.quiz.questions.length} questions • ${mins} minutes!`);
+    pushRaceTicker(`🏁 Race started! ${state.quiz.questions.length} questions • ${mins} ${mins===1?'minute':'minutes'}!`);
     renderRaceScoreboard();
 
     state.racePaused = false;
@@ -5505,6 +5513,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         } catch (e) {}
       }
       $('race-timer-display').textContent = formatRaceClock(state.raceLeftSec);
+      renderRaceScoreboardNow();
       broadcastLocal('RACE_TICK', {
         room: state.roomCode, leftSec: state.raceLeftSec,
         leaderboard: getRankedPlayers().map(p => ({ id: p.id, name: p.name, score: p.score, streak: p.streak }))
