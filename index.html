@@ -2342,7 +2342,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 <!-- Modal: Live Late-Join Student QR Popup -->
 
 <!-- V31: Premium Elemental Chest Mystery Picker (Blooket-Style, SVG + Burst FX) -->
-<div id="modal-race-chest" class="hidden fixed inset-0 z-[95] flex items-center justify-center p-4" style="background:radial-gradient(circle at center, rgba(6,78,59,0.86) 0%, rgba(2,16,14,0.94) 68%, rgba(0,0,0,0.97) 100%); backdrop-filter:blur(6px);">
+<div id="modal-race-chest" class="hidden" style="position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at center, rgba(6,78,59,0.90) 0%, rgba(2,16,14,0.96) 68%, rgba(0,0,0,0.98) 100%);backdrop-filter:blur(6px);">
   <div class="chest-stage-rays"></div>
   <div class="glass-panel rounded-3xl p-5 sm:p-7 w-full max-w-lg text-center pop-in relative z-10 border-2 border-yellow-300/70 shadow-[0_0_55px_rgba(250,204,21,0.4)]">
     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-xs uppercase tracking-widest text-yellow-200 font-black">🔥 3-in-a-Row Streak!</div>
@@ -4235,6 +4235,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         $('stu-status-title').innerHTML = `⚡ DOUBLE ×2! <span class="text-yellow-300">+${pts.toLocaleString()} pts</span>`;
       }
       const unlockChest = ok && (state.stuRaceChestsEnabled !== false) && state.stuStreak > 0 && (state.stuStreak % 3 === 0);
+      if (unlockChest) { toast('🎁 3-in-a-row! Elemental Chest unlocked!', 'gold'); }
       const delayMs = unlockChest ? 650 : (ok ? 900 : 1400);
       const advanceToNextRaceQ = () => {
         if (!state.stuRaceActive) return;
@@ -6240,7 +6241,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
     try { sfx.powerup(); } catch (e) {}
-    broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'chest', playerId: state.stuId, text: `🎁 ${state.stuName} hit 3 in a row and unlocked a Mystery Chest!` });
+    try { broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'chest', playerId: state.stuId, text: `🎁 ${state.stuName} hit 3 in a row and unlocked a Mystery Chest!` }); } catch (e) {}
 
     let picked = false;
     let closeTimer = null;
