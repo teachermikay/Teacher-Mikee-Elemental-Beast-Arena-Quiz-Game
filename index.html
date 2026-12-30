@@ -2778,18 +2778,23 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if (pl) {
         const prevRanked = getRankedPlayers();
         const prevLeaderId = prevRanked[0] ? prevRanked[0].id : null;
-        if (typeof rp.score === 'number') {
-          pl.score = Math.max(pl.score || 0, rp.score);
+        const numScore = Number(rp.score);
+        if (Number.isFinite(numScore) && numScore > 0) {
+          pl.score = Math.max(pl.score || 0, numScore);
           pl.streak = Number(rp.streak || 0);
           pl.correct = Math.max(pl.correct || 0, Number(rp.correct || 0));
           pl.wrong = Math.max(pl.wrong || 0, Number(rp.wrong || 0));
-        } else if (rp.isCorrect) {
-          pl.correct = (pl.correct || 0) + 1;
-          pl.streak = (pl.streak || 0) + 1;
-          pl.score = (pl.score || 0) + (rp.pts || 100);
-        } else {
-          pl.wrong = (pl.wrong || 0) + 1;
+        } else if (rp.isCorrect === true) {
+          pl.correct = Math.max((pl.correct || 0) + 1, Number(rp.correct || 0));
+          pl.streak = Math.max((pl.streak || 0) + 1, Number(rp.streak || 0));
+          pl.score = (pl.score || 0) + (Number(rp.pts) || 1000);
+        } else if (rp.isCorrect === false) {
+          pl.wrong = Math.max((pl.wrong || 0) + 1, Number(rp.wrong || 0));
           pl.streak = 0;
+        } else if (Number.isFinite(numScore)) {
+          pl.score = Math.max(pl.score || 0, numScore);
+          pl.correct = Math.max(pl.correct || 0, Number(rp.correct || 0));
+          pl.wrong = Math.max(pl.wrong || 0, Number(rp.wrong || 0));
         }
         pl._lastDelta = rp.isCorrect ? (rp.pts || 1000) : 0;
         pl._lastDeltaTs = Date.now();
@@ -3671,6 +3676,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function applySnapshotToStudent(snap) {
+    if (state.stuRaceActive && snap.phase !== 'lobby') {
+      // During Independent Race, keep local race screen active & ignore Teacher-Paced Q overwrites
+      return;
+    }
     if (snap.phase === 'lobby') {
       state.stuAnsweredQ = -1;
       state.stuRevealedQ = -1;
@@ -3682,12 +3691,20 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     }
     const me = snap.leaderboard.find(p => p.id === state.stuId);
     if (me) {
-      state.stuScore = me.score;
-      state.stuStreak = me.streak;
-      state.stuCorrect = me.correct;
-      state.stuWrong = me.wrong;
-      $('stu-hud-score').textContent = me.score.toLocaleString();
-      $('stu-hud-streak').textContent = me.streak;
+      if (state.stuRaceActive) {
+        // Never overwrite a student's live Independent Race score with a stale 0 snapshot!
+        state.stuScore = Math.max(state.stuScore || 0, me.score || 0);
+        state.stuCorrect = Math.max(state.stuCorrect || 0, me.correct || 0);
+        state.stuWrong = Math.max(state.stuWrong || 0, me.wrong || 0);
+        state.stuStreak = Math.max(state.stuStreak || 0, me.streak || 0);
+      } else {
+        state.stuScore = me.score;
+        state.stuStreak = me.streak;
+        state.stuCorrect = me.correct;
+        state.stuWrong = me.wrong;
+      }
+      $('stu-hud-score').textContent = (state.stuScore || 0).toLocaleString();
+      $('stu-hud-streak').textContent = state.stuStreak || 0;
       const curRank = snap.leaderboard.findIndex(p => p.id === state.stuId) + 1;
       const isLeader = curRank === 1 && me.score > 0;
       $('stu-hud-bar').classList.toggle('leader-glow', isLeader);
@@ -3949,11 +3966,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           pb.classList.remove('hidden');
           pad.classList.remove('hidden');
           pad.dataset.qid = '';
-          $('stu-q-label').textContent = `🏁 Race Q${nextIdx + 1} / ${state.stuRaceQuestions.length}`;
+          $('stu-q-label').textContent = `${(state.stuRaceLap||1)>1?`🔄 Lap ${state.stuRaceLap} • `:''}🏁 Race Q${targetIdx + 1} / ${state.stuRaceQuestions.length}`;
           $('stu-q-text').textContent = nq.text;
           if (nq.image) { $('stu-q-img').src = nq.image; $('stu-q-img-wrap').classList.remove('hidden'); }
           else $('stu-q-img-wrap').classList.add('hidden');
-          renderStudentAnswerPad(nq, nextIdx);
+          renderStudentAnswerPad(nq, targetIdx);
           pad.classList.add('tap-guard');
           setTimeout(() => pad.classList.remove('tap-guard'), 360);
         }
@@ -5448,7 +5465,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           state.sbClient.from('arena_players').select('id,name,avatar_id,score,streak,correct,wrong').eq('room_code', String(state.roomCode || '').trim().toUpperCase()).then(({ data, error }) => {
             if (error) { const sb = $('race-sync-badge'); if (sb) { sb.title = `DB backup note: ${error.message}`; if (!state._raceUpdateCount) sb.textContent = `🟢 Live • ${state.players.length} racer${state.players.length===1?'':'s'}`; } return; }
             if (!Array.isArray(data) || !state.raceActive) return;
-            if ($('race-sync-badge')) $('race-sync-badge').textContent = `🟢 Live • B:${state._raceUpdateCount||0} • DB:${data.length}`;
+            const _topS = getRankedPlayers()[0]?.score || 0;
+            if ($('race-sync-badge')) $('race-sync-badge').textContent = `🟢 Live • B:${state._raceUpdateCount||0} • DB:${data.length} • Top:${_topS}`;
             let changed = false;
             data.forEach(row => {
               let pl = state.players.find(x => x.id === row.id);
@@ -5457,16 +5475,26 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
                 pl = state.players.find(x => x.id === row.id);
                 changed = true;
               }
-              if (pl && (row.score || 0) > (pl.score || 0)) {
-                pl.score = row.score || 0;
-                pl.streak = row.streak || 0;
-                pl.correct = Math.max(pl.correct || 0, row.correct || 0);
-                pl.wrong = Math.max(pl.wrong || 0, row.wrong || 0);
-                const doneCnt = (pl.correct || 0) + (pl.wrong || 0);
-                state.raceProgress[pl.id] = { qIdx: doneCnt, done: doneCnt >= state.quiz.questions.length, finishRank: 0 };
-                state._lastScoredId = pl.id;
-                state._raceUpdateCount = (state._raceUpdateCount || 0) + 1;
-                changed = true;
+              if (pl) {
+                const dbScore = Number(row.score || 0);
+                const dbC = Number(row.correct || 0);
+                const dbW = Number(row.wrong || 0);
+                const dbS = Number(row.streak || 0);
+                if (dbScore > (pl.score || 0) || dbC > (pl.correct || 0) || dbW > (pl.wrong || 0)) {
+                  pl.score = Math.max(pl.score || 0, dbScore);
+                  pl.streak = dbS;
+                  pl.correct = Math.max(pl.correct || 0, dbC);
+                  pl.wrong = Math.max(pl.wrong || 0, dbW);
+                  const totalQ = Math.max(1, state.quiz.questions.length);
+                  const doneCnt = (pl.correct || 0) + (pl.wrong || 0);
+                  state.raceProgress[pl.id] = {
+                    qIdx: doneCnt % totalQ,
+                    lap: Math.floor(doneCnt / totalQ) + 1,
+                    done: false, finishRank: 0
+                  };
+                  state._lastScoredId = pl.id;
+                  changed = true;
+                }
               }
             });
             if (changed) {
