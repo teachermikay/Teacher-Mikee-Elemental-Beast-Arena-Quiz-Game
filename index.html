@@ -995,6 +995,20 @@
   .glass-panel { backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
   #host-q-img { cursor: zoom-in; transition: transform 0.16s ease; }
   #host-q-img:hover { transform: scale(1.03); }
+
+  /* V18: True edge-to-edge scaling on PC monitors & Smartboards — zero dead left/right margins! */
+  @media (min-width: 1024px) {
+    header, #arena-frame {
+      width: 100% !important;
+      max-width: 100% !important;
+      padding-left: clamp(10px, 1.4vw, 22px) !important;
+      padding-right: clamp(10px, 1.4vw, 22px) !important;
+    }
+    #view-host, #view-local, #view-studio, #view-home > div {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+  }
 </style>
 
 
@@ -1096,7 +1110,7 @@
 <div id="toast-root" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none px-3 w-full max-w-md"></div>
 
 <!-- Top Compact Header -->
-<header class="relative z-20 w-full px-3 sm:px-5 pt-3 pb-1 flex items-center justify-between gap-2 max-w-7xl mx-auto">
+<header class="relative z-20 w-full px-2 sm:px-4 pt-2 pb-1 flex items-center justify-between gap-2 max-w-full">
   <button id="btn-home-logo" class="invisible pointer-events-none flex items-center gap-2.5 text-left group cursor-pointer bg-transparent border-0 p-0">
     <div id="header-crest" class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 drop-shadow-[0_0_12px_rgba(16,185,129,0.65)] group-hover:scale-105 transition"></div>
     <div class="leading-tight">
@@ -1124,7 +1138,7 @@
 </header>
 
 <!-- Main Responsive Stage -->
-<main id="arena-frame" class="relative z-10 w-full max-w-7xl mx-auto px-3 sm:px-5 py-3 sm:py-4 min-h-[calc(100vh-76px)] flex flex-col">
+<main id="arena-frame" class="relative z-10 w-full max-w-full px-2 sm:px-4 py-2 min-h-[calc(100vh-76px)] flex flex-col">
 
   <!-- ==================== VIEW 1: HOME HUB ==================== -->
   <section id="view-home" class="flex-1 min-h-0 flex flex-col justify-center items-center py-1">
@@ -1887,6 +1901,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     <div class="flex items-center gap-2.5">
       <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race</span>
       <span id="race-room-pill" class="text-xs font-bold text-emerald-200">Room: ------</span>
+      <span id="race-sync-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-200">🟢 Live • 0 updates</span>
       <button id="btn-race-qr" type="button" class="gem-btn gem-water px-2.5 py-1 text-xs font-bold">📱 QR Join</button>
     </div>
     <div class="flex flex-wrap items-center gap-2">
@@ -2626,11 +2641,13 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       }
       if (pl) {
         if (typeof rp.score === 'number') {
-          pl.score = rp.score;
+          pl.score = Math.max(pl.score || 0, rp.score);
           pl.streak = rp.streak || 0;
-          pl.correct = rp.correct || 0;
-          pl.wrong = rp.wrong || 0;
-        } else if (rp.isCorrect) {
+          pl.correct = Math.max(pl.correct || 0, rp.correct || 0);
+          pl.wrong = Math.max(pl.wrong || 0, rp.wrong || 0);
+        }
+        state._raceUpdateCount = (state._raceUpdateCount || 0) + 1;
+        if ($('race-sync-badge')) $('race-sync-badge').textContent = `🟢 Live • ${state._raceUpdateCount} update${state._raceUpdateCount===1?'':'s'}`; else if (rp.isCorrect) {
           pl.correct = (pl.correct || 0) + 1;
           pl.streak = (pl.streak || 0) + 1;
           pl.score = (pl.score || 0) + (rp.pts || 100);
@@ -3706,6 +3723,15 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const nextIdx = state.stuRaceIdx + 1;
       const done = nextIdx >= state.stuRaceQuestions.length;
       broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: nextIdx, done, isCorrect: ok, pts });
+      if (state.mode === 'supabase' && state.sbClient) {
+        try {
+          state.sbClient.from('arena_players').upsert({
+            id: state.stuId, room_code: state.stuRoom, name: state.stuName,
+            avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak,
+            correct: state.stuCorrect, wrong: state.stuWrong, updated_at: new Date().toISOString()
+          }).then(() => {}).catch(() => {});
+        } catch (e) {}
+      }
       // V16: Unmistakable full-card Correct/Wrong feedback flash (+ show correct answer on wrong!)
       const fbBanner = $('stu-status-banner');
       $('stu-answer-pad').classList.add('hidden');
@@ -4174,7 +4200,30 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('btn-modal-export-scores').onclick = exportScoresCSV;
     $('btn-export-scores').onclick = exportScoresCSV;
     $('btn-play-again').onclick = startBattle;
-    $('btn-end-to-lobby').onclick = () => { state.phase = 'lobby'; syncHostLobbyUI(); sfx.startBGM('lobby'); broadcastHostSnapshot(); };
+    $('btn-end-to-lobby').onclick = () => {
+      sfx.click();
+      state.raceActive = false;
+      state.racePaused = false;
+      if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
+      clearInterval(state.hostTimerInterval);
+      if ($('host-race-overlay')) $('host-race-overlay').classList.add('hidden');
+      if ($('host-race-lobby')) $('host-race-lobby').classList.add('hidden');
+      state.players = [];
+      state.answers = [];
+      state.raceProgress = {};
+      state.raceFinishers = [];
+      state._raceUpdateCount = 0;
+      state.phase = 'lobby';
+      state.qIndex = 0;
+      restoreFullQuizIfSliced();
+      sbPendingQueue = [];
+      state.roomCode = genCode();
+      ensureSupabaseChannel(state.roomCode);
+      sfx.stopBGM();
+      switchView('home');
+      openLiveSetupModal();
+      toast('Cleared players & ready for a fresh game!', 'sky');
+    };
 
     // Remote QR Modal
     const openRemModal = () => {
@@ -5105,7 +5154,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const medal = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
       const aura = getStreakAuraClass(p.streak);
       const justPop = state._lastScoredId === p.id ? 'reveal-pop ring-2 ring-emerald-300' : '';
-      return `<div class="glass-panel rounded-2xl p-3 flex flex-col gap-2 transition-all duration-300 border ${idx === 0 ? 'border-yellow-300/70 leader-glow' : 'border-emerald-400/30'} ${justPop}">
+      return `<div data-pid="${escapeHtml(p.id)}" class="glass-panel rounded-2xl p-3 flex flex-col gap-2 transition-all duration-300 border ${idx === 0 ? 'border-yellow-300/70 leader-glow' : 'border-emerald-400/30'} ${justPop}">
         <div class="flex items-center gap-2.5">
           <div class="text-lg font-game font-bold w-8 text-center text-yellow-200">${medal}</div>
           <div class="w-12 h-12 rounded-full shrink-0 ${aura}">${av.svg}</div>
@@ -5147,6 +5196,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('host-race-overlay').classList.remove('hidden');
     state._raceLeaderId = null;
     state._lastScoredId = null;
+    state._raceUpdateCount = 0;
+    if ($('race-sync-badge')) $('race-sync-badge').textContent = '🟢 Live • 0 updates';
     sfx.startBGM('battle');
     pushRaceTicker(`🏁 Race started! ${state.quiz.questions.length} questions • ${mins} minutes!`);
     renderRaceScoreboard();
@@ -5180,6 +5231,38 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     state.raceTimerId = setInterval(() => {
       if (state.racePaused) return;
       state.raceLeftSec--;
+      // V17: Every 2s, pull latest scores from Supabase arena_players as backup so scores NEVER stay stuck at 0!
+      if (state.raceLeftSec % 2 === 0 && state.mode === 'supabase' && state.sbClient && state.raceActive) {
+        try {
+          state.sbClient.from('arena_players').select('id,name,avatar_id,score,streak,correct,wrong').eq('room_code', state.roomCode).then(({ data }) => {
+            if (!Array.isArray(data) || !state.raceActive) return;
+            let changed = false;
+            data.forEach(row => {
+              let pl = state.players.find(x => x.id === row.id);
+              if (!pl && row.name) {
+                addOrUpdatePlayer({ id: row.id, name: row.name, avatar_id: row.avatar_id || BEAST_AVATARS[0].id }, true);
+                pl = state.players.find(x => x.id === row.id);
+                changed = true;
+              }
+              if (pl && (row.score || 0) > (pl.score || 0)) {
+                pl.score = row.score || 0;
+                pl.streak = row.streak || 0;
+                pl.correct = Math.max(pl.correct || 0, row.correct || 0);
+                pl.wrong = Math.max(pl.wrong || 0, row.wrong || 0);
+                const doneCnt = (pl.correct || 0) + (pl.wrong || 0);
+                state.raceProgress[pl.id] = { qIdx: doneCnt, done: doneCnt >= state.quiz.questions.length, finishRank: 0 };
+                state._lastScoredId = pl.id;
+                state._raceUpdateCount = (state._raceUpdateCount || 0) + 1;
+                changed = true;
+              }
+            });
+            if (changed) {
+              if ($('race-sync-badge')) $('race-sync-badge').textContent = `🟢 Live • ${state._raceUpdateCount} update${state._raceUpdateCount===1?'':'s'}`;
+              renderRaceScoreboardNow();
+            }
+          }).catch(() => {});
+        } catch (e) {}
+      }
       $('race-timer-display').textContent = formatRaceClock(state.raceLeftSec);
       broadcastLocal('RACE_TICK', {
         room: state.roomCode, leftSec: state.raceLeftSec,
