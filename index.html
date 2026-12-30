@@ -215,8 +215,11 @@
   /* QR container */
   .qr-box svg, .qr-box img {
     display: block;
-    width: 100%;
-    height: auto;
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: 1 / 1;
+    max-width: 100%;
+    max-height: 100%;
     border-radius: 0.75rem;
   }
 
@@ -1009,6 +1012,70 @@
       max-width: 100% !important;
     }
   }
+
+  /* V23: Bold, classroom-scale option text across Live Host, Student, Solo & Team Battle */
+  #host-options-area > .gem-btn:not(.tile-chip) {
+    font-size: clamp(1.5rem, 3.1vw, 3.1rem) !important;
+    line-height: 1.12 !important;
+    padding: clamp(10px, 1.8vh, 22px) clamp(16px, 2vw, 28px) !important;
+  }
+  #host-options-area[data-opts="2"] > .gem-btn:not(.tile-chip) {
+    font-size: clamp(2.1rem, 4.8vw, 4.4rem) !important;
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center !important;
+  }
+  #host-options-area[data-opts="2"] > .gem-btn:not(.tile-chip) .opt-label {
+    justify-content: center !important;
+  }
+  #host-options-area .opt-label,
+  #stu-answer-pad .opt-label,
+  .team-opts-grid .opt-label {
+    font-size: inherit !important;
+    line-height: 1.12 !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* Student Device (Live Teacher-Paced & Independent Race) */
+  #stu-answer-pad > .gem-btn:not(.tile-chip) {
+    font-size: clamp(1.25rem, 4.2vw, 2.35rem) !important;
+    line-height: 1.12 !important;
+    padding: clamp(8px, 1.8vh, 20px) clamp(10px, 2vw, 24px) !important;
+  }
+  #stu-answer-pad[data-opts="2"] > .gem-btn:not(.tile-chip) {
+    font-size: clamp(1.75rem, 6.2vw, 3.2rem) !important;
+  }
+
+  /* Solo Touch Mode (1 huge lane) */
+  .team-opts-grid[data-teams="1"] > .gem-btn:not(.tile-chip) {
+    font-size: clamp(1.65rem, 3.1vw, 3.1rem) !important;
+    line-height: 1.12 !important;
+    padding: clamp(12px, 2vh, 26px) clamp(14px, 1.8vw, 24px) !important;
+  }
+  .team-opts-grid[data-teams="1"][data-opts="2"] > .gem-btn:not(.tile-chip) {
+    font-size: clamp(2.6rem, 6.2vw, 5.4rem) !important;
+  }
+
+  /* 2 Teams Split */
+  .team-opts-grid[data-teams="2"] > .gem-btn:not(.tile-chip) {
+    font-size: clamp(1.35rem, 2.5vw, 2.4rem) !important;
+    line-height: 1.12 !important;
+  }
+  .team-opts-grid[data-teams="2"][data-opts="2"] > .gem-btn:not(.tile-chip) {
+    font-size: clamp(1.9rem, 4vw, 3.6rem) !important;
+  }
+
+  /* 3 / 4 Teams Split (narrower lanes) */
+  .team-opts-grid[data-teams="3"] > .gem-btn:not(.tile-chip),
+  .team-opts-grid[data-teams="4"] > .gem-btn:not(.tile-chip) {
+    font-size: clamp(1.18rem, 2vw, 1.95rem) !important;
+    line-height: 1.12 !important;
+  }
+  .team-opts-grid[data-teams="3"][data-opts="2"] > .gem-btn:not(.tile-chip),
+  .team-opts-grid[data-teams="4"][data-opts="2"] > .gem-btn:not(.tile-chip) {
+    font-size: clamp(1.6rem, 3vw, 2.7rem) !important;
+  }
 </style>
 
 
@@ -1210,7 +1277,7 @@
         <div class="flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-2 w-full">
           <div class="text-xs uppercase tracking-widest text-emerald-300/85 font-bold">Game Code</div>
           <div id="host-room-code" class="font-game font-bold text-[clamp(2.2rem,5vw,3.8rem)] tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-yellow-400 select-all leading-none">------</div>
-          <div class="bg-white p-3.5 rounded-3xl shadow-[0_0_32px_rgba(16,185,129,0.5)] qr-box my-1 flex items-center justify-center" style="width:clamp(180px,34vh,300px);height:clamp(180px,34vh,300px);" id="student-qr-box"></div>
+          <div class="bg-white p-3.5 rounded-3xl shadow-[0_0_32px_rgba(16,185,129,0.5)] qr-box my-1 flex items-center justify-center" style="width:clamp(180px,34vh,300px);height:clamp(180px,34vh,300px);min-width:170px;min-height:170px;flex-shrink:0;" id="student-qr-box"></div>
           <div class="text-xs sm:text-sm font-bold text-emerald-200 uppercase tracking-wider">Scan QR Code to Join Arena</div>
           <div class="text-[10px] text-emerald-300/70 truncate max-w-full" id="student-join-hint">Open link on student devices or scan above</div>
         </div>
@@ -1993,7 +2060,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     <div class="lg:col-span-5 glass-panel rounded-3xl p-4 flex flex-col items-center justify-center gap-2 text-center">
       <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold">Race Join Code</div>
       <div id="race-lobby-code" class="font-game font-bold text-[clamp(2.2rem,5vw,3.6rem)] tracking-widest text-yellow-200 leading-none select-all">------</div>
-      <div id="race-lobby-qr" class="bg-white p-3.5 rounded-3xl shadow-[0_0_32px_rgba(250,204,21,0.4)] qr-box flex items-center justify-center" style="width:clamp(180px,36vh,300px);height:clamp(180px,36vh,300px);"></div>
+      <div id="race-lobby-qr" class="bg-white p-3.5 rounded-3xl shadow-[0_0_32px_rgba(250,204,21,0.4)] qr-box flex items-center justify-center shrink-0" style="width:clamp(180px,36vh,300px);height:clamp(180px,36vh,300px);min-width:170px;min-height:170px;"></div>
       <div class="text-xs font-bold text-amber-200 uppercase tracking-wider">Scan to Join Independent Race</div>
     </div>
     <div class="lg:col-span-7 glass-panel rounded-3xl p-4 flex flex-col gap-3 min-h-0">
@@ -2087,6 +2154,102 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     </div>
   </div>
 </div>
+
+<div id="modal-student-qr" class="hidden fixed inset-0 z-[93] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-sm text-center pop-in relative">
+    <button id="btn-close-stu-qr-modal" class="absolute top-3 right-3 gem-btn gem-obsidian w-9 h-9 text-sm">✕</button>
+    <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">Late Joiner Access</div>
+    <h3 class="font-game font-bold text-2xl text-white mt-1">Scan to Join Live!</h3>
+    <div id="live-stu-qr-box" class="bg-white p-3 rounded-2xl w-52 h-52 mx-auto my-4 qr-box flex items-center justify-center shadow-[0_0_24px_rgba(56,189,248,0.45)]"></div>
+    <div class="text-sm text-emerald-100">Game Code: <strong id="live-stu-qr-code" class="font-mono text-2xl text-yellow-300 tracking-widest"></strong></div>
+    <p class="text-[11px] text-emerald-300/75 mt-2">Students can jump straight in without pausing the game!</p>
+  </div>
+</div>
+
+<!-- Modal: Local Smartboard Mode Picker (Single Touch / 2 / 3 / 4 Teams) -->
+<div id="modal-local-modes" class="hidden fixed inset-0 z-[92] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-lg text-center pop-in relative">
+    <button id="btn-close-local-modal" class="absolute top-3 right-3 gem-btn gem-obsidian w-9 h-9 text-sm">✕</button>
+    <div class="text-xs uppercase tracking-widest text-yellow-300 font-bold">Smartboard Touch Modes</div>
+    <h3 class="font-game font-bold text-2xl sm:text-3xl text-white mt-1">Choose Battle Setup</h3>
+    <p class="text-xs text-emerald-200/85 mt-1 mb-4">All teams answer simultaneously on independent split screens!</p>
+
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <button data-lmode="1" class="gem-btn gem-cosmic p-4 flex flex-col items-center gap-1">
+        <span class="gem-sweep"></span><span class="text-3xl">🌟</span>
+        <span class="text-base">Single Touch</span>
+        <span class="text-[11px] font-sans opacity-90">1 Solo Player</span>
+      </button>
+      <button data-lmode="2" class="gem-btn gem-fire p-4 flex flex-col items-center gap-1">
+        <span class="gem-sweep"></span><span class="text-3xl">🔥💧</span>
+        <span class="text-base">2 Teams Split</span>
+        <span class="text-[11px] font-sans opacity-90">50 / 50 Battle</span>
+      </button>
+      <button data-lmode="3" class="gem-btn gem-bolt p-4 flex flex-col items-center gap-1">
+        <span class="gem-sweep"></span><span class="text-3xl">🔥💧⚡</span>
+        <span class="text-base">3 Teams Split</span>
+        <span class="text-[11px] font-sans opacity-90">3-Lane Race</span>
+      </button>
+      <button data-lmode="4" class="gem-btn gem-leaf p-4 flex flex-col items-center gap-1">
+        <span class="gem-sweep"></span><span class="text-3xl">⚔️4️⃣</span>
+        <span class="text-base">4 Teams Split</span>
+        <span class="text-[11px] font-sans opacity-90">4 Vertical Lanes</span>
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-emerald-100 bg-black/30 rounded-2xl p-2.5 border border-white/10">
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="opt-local-shuffle" type="checkbox" checked class="accent-yellow-400 w-4 h-4" />
+        <span>🔀 Shuffle choices per team</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="opt-local-fog" type="checkbox" checked class="accent-purple-400 w-4 h-4" />
+        <span>🌀 Cosmic Fog</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="opt-local-shuffle-qs" type="checkbox" class="accent-sky-400 w-4 h-4" />
+        <span>🔀 Shuffle Qs</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Full Class Scoreboard Pop-Up Window -->
+<div id="modal-scoreboard" class="hidden fixed inset-0 z-[94] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+  <div class="glass-panel rounded-3xl p-4 sm:p-6 w-full max-w-4xl max-h-[88dvh] flex flex-col pop-in relative">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">📋</span>
+        <div>
+          <h3 class="font-game font-bold text-xl sm:text-2xl text-yellow-200 leading-tight">Full Class Score Record</h3>
+          <div class="text-[11px] text-emerald-300/80">Sorted by highest score • Created by Teacher Mikee</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-modal-export-scores" class="gem-btn gem-bolt px-3.5 py-2 text-xs sm:text-sm">📥 Export CSV</button>
+        <button id="btn-close-scoreboard-modal" class="gem-btn gem-fire px-3.5 py-2 text-xs sm:text-sm">✕ Close</button>
+      </div>
+    </div>
+    <div class="flex-1 min-h-0 overflow-auto mt-3 pr-1">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[520px]">
+        <thead class="sticky top-0 bg-emerald-950/95 z-10">
+          <tr class="border-b border-emerald-400/40 text-emerald-300 uppercase text-[11px] tracking-wider">
+            <th class="py-2.5 px-3">Rank</th>
+            <th class="py-2.5 px-3">Challenger</th>
+            <th class="py-2.5 px-3">Beast</th>
+            <th class="py-2.5 px-3 text-center">Correct</th>
+            <th class="py-2.5 px-3 text-center">Wrong</th>
+            <th class="py-2.5 px-3 text-center">Accuracy</th>
+            <th class="py-2.5 px-3 text-right">Total Score</th>
+          </tr>
+        </thead>
+        <tbody id="host-final-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Live Late-Join Student QR Popup -->
 
 <script>
 (() => {
@@ -2584,6 +2747,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       state.stuRaceTotalQ = msg.payload.totalQ || 0;
       state.stuRaceShuffle = !!msg.payload.shuffle;
       state.stuRaceIdx = 0;
+      state.stuRaceLap = 1;
       state.stuRaceStartedUI = false;
       state.stuRaceActive = true;
       state.stuAnsweredQ = -1;
@@ -2632,7 +2796,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const lq = state._raceLiteQs || [];
       broadcastLocal('RACE_START', { room: state.roomCode, totalSec: state.raceLeftSec, totalQ: lq.length, shuffle: !!state.raceShuffle, allowLate: true });
       lq.forEach((item, idx) => setTimeout(() => { if (state.raceActive) broadcastLocal('RACE_Q_ITEM', { room: state.roomCode, idx, totalQ: lq.length, q: item }); }, 150 + idx * 180));
-    } else if (msg.type === 'RACE_PROGRESS' && state.view === 'host' && msg.room === state.roomCode && (state.livePaceMode === 'independent' || state.raceActive)) {
+    } else if (msg.type === 'RACE_PROGRESS' && state.view === 'host' && String(msg.room || '').trim().toUpperCase() === String(state.roomCode || '').trim().toUpperCase() && (state.livePaceMode === 'independent' || state.raceActive)) {
       const rp = msg.payload;
       let pl = state.players.find(x => x.id === rp.id);
       if (!pl && rp.name) {
@@ -2662,7 +2826,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         } else {
           sfx.wrong();
         }
-        state.raceProgress[pl.id] = { qIdx: rp.qIdx, done: !!rp.done, finishRank: 0 };
+        state.raceProgress[pl.id] = { qIdx: rp.qIdx, lap: rp.lap || 1, done: false, finishRank: 0 };
         if (rp.done && !state.raceFinishers.includes(pl.id)) {
           state.raceFinishers.push(pl.id);
           const fPos = state.raceFinishers.length;
@@ -2937,17 +3101,40 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function renderQR(containerEl, text) {
+    if (!containerEl) return;
+    const safeText = String(text || '').trim();
     containerEl.innerHTML = '';
     if (typeof qrcode === 'function') {
       try {
         const qr = qrcode(0, 'M');
-        qr.addData(text);
+        qr.addData(safeText);
         qr.make();
-        containerEl.innerHTML = qr.createSvgTag(4, 2);
+        const url = qr.createDataURL(6, 4);
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = 'QR Code';
+        img.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:0.5rem;';
+        containerEl.appendChild(img);
         return;
-      } catch (e) {}
+      } catch (e) {
+        try {
+          const qr2 = qrcode(0, 'M');
+          qr2.addData(safeText);
+          qr2.make();
+          containerEl.innerHTML = qr2.createSvgTag(4, 2);
+          return;
+        } catch (e2) {}
+      }
     }
-    containerEl.innerHTML = `<div class="p-4 text-center text-slate-900 font-mono text-xs font-bold border-2 border-dashed border-slate-400 rounded-xl">Code:<br><span class="text-lg">${escapeHtml(text)}</span></div>`;
+    // Tier 3: Reliable PNG fallback if CDN script failed or was slow
+    const fbImg = document.createElement('img');
+    fbImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=6&data=${encodeURIComponent(safeText)}`;
+    fbImg.alt = 'Scan QR to Join';
+    fbImg.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:0.5rem;';
+    fbImg.onerror = () => {
+      containerEl.innerHTML = `<div class="p-3 text-center text-slate-900 font-mono text-xs font-bold border-2 border-dashed border-slate-400 rounded-xl break-all">Code:<br><span class="text-base">${escapeHtml(state.roomCode || '')}</span></div>`;
+    };
+    containerEl.appendChild(fbImg);
   }
 
   function escapeHtml(s) {
@@ -2976,8 +3163,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('btn-home-logo').classList.toggle('invisible', name === 'home');
     $('btn-home-logo').classList.toggle('pointer-events-none', name === 'home');
     if (name === 'host') {
-      ensureSupabaseChannel(state.roomCode);
+      if (!state.roomCode && typeof genCode === 'function') state.roomCode = genCode();
       syncHostLobbyUI();
+      try { ensureSupabaseChannel(state.roomCode); } catch (e) { console.warn('Supabase channel error:', e); }
       if (state.phase === 'lobby') sfx.startBGM('lobby');
     } else if (name === 'student') {
       renderStudentAvatarGrid();
@@ -3007,11 +3195,13 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function syncHostLobbyUI() {
-    $('host-room-code').textContent = state.roomCode;
+    if (!state.roomCode && typeof genCode === 'function') state.roomCode = genCode();
+    $('host-room-code').textContent = state.roomCode || 'ARENA1';
     $('host-remote-pin').textContent = state.remotePin;
     syncQuizMetaUI();
     const joinUrl = `${getJoinBaseUrl()}#join=${state.roomCode}`;
     renderQR($('student-qr-box'), joinUrl);
+    setTimeout(() => { if ($('student-qr-box') && $('host-lobby') && !$('host-lobby').classList.contains('hidden')) renderQR($('student-qr-box'), `${getJoinBaseUrl()}#join=${state.roomCode}`); }, 450);
     const isPublicHost = location.protocol.startsWith('http') && !/googleusercontent|localhost|127\.0\.0\.1|sandbox|blob:/i.test(location.href);
     $('student-join-hint').textContent = isPublicHost ? joinUrl : `Upload as index.html on GitHub Pages so phones can open this QR!`;
     renderPlayersGrid();
@@ -3264,6 +3454,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     } else {
       optArea.className = 'grid grid-cols-1 sm:grid-cols-2 auto-rows-fr gap-2.5 min-h-0';
       const qAnswers = state.answers.filter(a => a.q_index === state.qIndex);
+      optArea.dataset.opts = String(q.options.length);
       optArea.innerHTML = q.options.map((opt, i) => {
         const count = qAnswers.filter(a => String(a.choice) === String(i)).length;
         const pct = qAnswers.length ? Math.round((count / qAnswers.length) * 100) : 0;
@@ -3271,8 +3462,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         const cls = state.phase === 'learning' ? (isCorrect ? 'answer-correct' : 'answer-dim') : '';
         return `<div class="gem-btn ${elemThemes[i % 4]} ${cls} text-left flex flex-col justify-center gap-1">
           <span class="gem-sweep"></span>${ELEM_WATERMARKS[i % 4]}
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-quiz text-[clamp(0.95rem,1.9vw,1.35rem)] flex items-center gap-2"><span>${elemIcons[i % 4]}</span> ${escapeHtml(opt)}</span>
+          <div class="flex items-center justify-between gap-2 relative z-10 w-full">
+            <span class="font-quiz opt-label flex items-center justify-center sm:justify-start gap-2.5 flex-1"><span>${elemIcons[i % 4]}</span> <span>${escapeHtml(opt)}</span></span>
             ${state.phase === 'learning' ? `<span class="px-2 py-0.5 rounded-full bg-black/35 text-xs">${count} (${pct}%)</span>` : ''}
           </div>
           ${state.phase === 'learning' ? `<div class="w-full h-2 rounded-full bg-black/35 overflow-hidden"><div class="h-full bg-white/90" style="width:${pct}%"></div></div>` : ''}
@@ -3698,11 +3889,12 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const opts = Array.isArray(q.options) && q.options.length > 0 ? q.options : (q.type === 'tf' ? ['True', 'False'] : []);
     const themes = ['gem-fire', 'gem-water', 'gem-bolt', 'gem-leaf'];
     const icons = ['🔥', '💧', '⚡', '🍃'];
+    pad.dataset.opts = String(opts.length);
     pad.className = 'flex-1 min-h-0 grid grid-cols-2 auto-rows-fr gap-2 overflow-hidden';
     pad.innerHTML = opts.map((opt, i) => `
       <button data-choice="${i}" class="gem-btn ${themes[i % 4]} h-full min-h-0 p-3 font-quiz flex items-center justify-center gap-2 text-center leading-tight">
         <span class="gem-sweep"></span>${ELEM_WATERMARKS[i % 4]}
-        <span class="text-2xl sm:text-3xl relative z-10">${icons[i % 4]}</span><span class="relative z-10 leading-tight">${escapeHtml(opt)}</span>
+        <span class="relative z-10 opt-label flex items-center justify-center gap-2"><span>${icons[i % 4]}</span><span>${escapeHtml(opt)}</span></span>
       </button>
     `).join('');
     pad.querySelectorAll('button').forEach(btn => {
@@ -3722,7 +3914,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       $('stu-hud-streak').textContent = state.stuStreak;
       const nextIdx = state.stuRaceIdx + 1;
       const done = nextIdx >= state.stuRaceQuestions.length;
-      broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: nextIdx, done, isCorrect: ok, pts });
+      broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: done ? 0 : nextIdx, lap: state.stuRaceLap || 1, done: false, isCorrect: ok, pts });
       if (state.mode === 'supabase' && state.sbClient) {
         try {
           state.sbClient.from('arena_players').upsert({
@@ -3754,17 +3946,17 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const delayMs = ok ? 900 : 1400;
       setTimeout(() => {
         if (!state.stuRaceActive) return;
+        let targetIdx = nextIdx;
         if (done) {
-          state.stuRaceFinished = true;
-          fbBanner.classList.remove('reveal-correct-card', 'reveal-wrong-card', 'reveal-pop');
-          void fbBanner.offsetWidth;
-          fbBanner.classList.add('reveal-pop');
-          $('stu-status-icon').innerHTML = `<div class="w-28 h-28 mx-auto mb-2 float-slow rounded-full ${getStreakAuraClass(state.stuStreak)}">${avSvg}</div>`;
-          $('stu-status-title').textContent = '🏁 Race Finished!';
-          $('stu-status-sub').textContent = `Score: ${state.stuScore.toLocaleString()} pts • Watch the Smartboard for final winners!`;
-        } else {
-          state.stuRaceIdx = nextIdx;
-          const nq = state.stuRaceQuestions[nextIdx];
+          // V20: Reshuffle & LOOP continuously until the master race timer hits 0:00!
+          state.stuRaceLap = (state.stuRaceLap || 1) + 1;
+          shuffleArrayInPlace(state.stuRaceQuestions);
+          targetIdx = 0;
+          toast(`🔄 Lap ${state.stuRaceLap}! Questions reshuffled — keep racing!`, 'gold');
+        }
+        state.stuRaceIdx = targetIdx;
+        const nq = state.stuRaceQuestions[targetIdx];
+        if (true) {
           if (!nq) return;
           fbBanner.classList.add('hidden');
           const qw = $('stu-q-wrap'), pb = $('stu-powerup-bar'), pad = $('stu-answer-pad');
@@ -4216,6 +4408,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         state._raceUpdateCount = 0;
         state.phase = 'lobby';
         state.qIndex = 0;
+        if (typeof showHostSubView === 'function') showHostSubView('lobby');
         if (typeof restoreFullQuizIfSliced === 'function') restoreFullQuizIfSliced();
         if (Array.isArray(sbPendingQueue)) sbPendingQueue.length = 0;
         if (typeof genCode === 'function') state.roomCode = genCode();
@@ -4549,11 +4742,11 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           </button>
         </div>`;
       } else {
-        bodyHtml = `<div class="team-opts-grid ${optCols}">
+        bodyHtml = `<div class="team-opts-grid ${optCols}" data-teams="${c}" data-opts="${q.options.length}">
           ${t.optOrder.map((origIdx, dispIdx) => `
-            <button data-lteam="${t.id}" data-lchoice="${origIdx}" class="gem-btn ${themes[origIdx % 4]} font-quiz text-[clamp(0.85rem,1.9vw,1.3rem)] flex items-center justify-center gap-1.5 text-center leading-tight">
+            <button data-lteam="${t.id}" data-lchoice="${origIdx}" class="gem-btn ${themes[origIdx % 4]} font-quiz flex items-center justify-center gap-2 text-center leading-tight">
               <span class="gem-sweep"></span>${ELEM_WATERMARKS[origIdx % 4]}
-              <span class="relative z-10">${icons[origIdx % 4]} ${escapeHtml(q.options[origIdx])}</span>
+              <span class="relative z-10 opt-label">${icons[origIdx % 4]} ${escapeHtml(q.options[origIdx])}</span>
             </button>
           `).join('')}
         </div>`;
@@ -5167,7 +5360,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           <div class="flex-1 min-w-0">
             <div class="font-game font-bold text-base text-white truncate">${escapeHtml(p.name)}</div>
             <div class="text-[11px] text-emerald-200 font-bold flex flex-wrap items-center gap-1.5">
-              <span>${prog.done ? '🏁 Done!' : `Q${qNum}/${totalQ}`}</span>
+              <span>${prog.lap > 1 ? `<span class="px-1.5 py-0.2 rounded bg-amber-400/25 border border-amber-300/50 text-amber-200 mr-1">Lap ${prog.lap}</span>` : ''}${prog.done ? '🏁 Done!' : `Q${qNum}/${totalQ}`}</span>
               <span class="px-1.5 py-0.2 rounded bg-black/40 border border-emerald-400/30 text-[10px] text-emerald-200">${acc}%</span>
               ${p.streak >= 2 ? `<span class="text-amber-300">🔥${p.streak}</span>` : ''}
             </div>
@@ -5249,8 +5442,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       // V17: Every 2s, pull latest scores from Supabase arena_players as backup so scores NEVER stay stuck at 0!
       if (state.raceLeftSec % 2 === 0 && state.mode === 'supabase' && state.sbClient && state.raceActive) {
         try {
-          state.sbClient.from('arena_players').select('id,name,avatar_id,score,streak,correct,wrong').eq('room_code', state.roomCode).then(({ data }) => {
+          state.sbClient.from('arena_players').select('id,name,avatar_id,score,streak,correct,wrong').eq('room_code', String(state.roomCode || '').trim().toUpperCase()).then(({ data, error }) => {
+            if (error) { if ($('race-sync-badge')) $('race-sync-badge').textContent = `⚠️ DB err: ${error.message.slice(0,22)}`; return; }
             if (!Array.isArray(data) || !state.raceActive) return;
+            if ($('race-sync-badge')) $('race-sync-badge').textContent = `🟢 Live • B:${state._raceUpdateCount||0} • DB:${data.length}`;
             let changed = false;
             data.forEach(row => {
               let pl = state.players.find(x => x.id === row.id);
@@ -5587,8 +5782,23 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if ($('host-shuffle-qs')) $('host-shuffle-qs').checked = doShuffle;
       syncQuizMetaUI();
 
+      // V20: Always reset cleanly to fresh Lobby (never show stale Champion Podium from previous game!)
+      state.raceActive = false;
+      state.racePaused = false;
+      if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
+      clearInterval(state.hostTimerInterval);
+      if ($('host-race-overlay')) $('host-race-overlay').classList.add('hidden');
+      state.players = [];
+      state.answers = [];
+      state.raceProgress = {};
+      state.raceFinishers = [];
+      state._raceUpdateCount = 0;
+      state.phase = 'lobby';
+      state.qIndex = 0;
+      if (typeof genCode === 'function') state.roomCode = genCode();
       $('modal-live-setup').classList.add('hidden');
-      switchView('host'); // Initializes room code, QR & Supabase channel cleanly — Teacher Paced untouched!
+      showHostSubView('lobby');
+      switchView('host');
 
       if (state.lsMode === 'independent') {
         state.livePaceMode = 'independent';
@@ -5655,101 +5865,5 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   window.addEventListener('DOMContentLoaded', boot);
 })();
 </script>
-
-<!-- Modal: Local Smartboard Mode Picker (Single Touch / 2 / 3 / 4 Teams) -->
-<div id="modal-local-modes" class="hidden fixed inset-0 z-[92] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-lg text-center pop-in relative">
-    <button id="btn-close-local-modal" class="absolute top-3 right-3 gem-btn gem-obsidian w-9 h-9 text-sm">✕</button>
-    <div class="text-xs uppercase tracking-widest text-yellow-300 font-bold">Smartboard Touch Modes</div>
-    <h3 class="font-game font-bold text-2xl sm:text-3xl text-white mt-1">Choose Battle Setup</h3>
-    <p class="text-xs text-emerald-200/85 mt-1 mb-4">All teams answer simultaneously on independent split screens!</p>
-
-    <div class="grid grid-cols-2 gap-3 mb-4">
-      <button data-lmode="1" class="gem-btn gem-cosmic p-4 flex flex-col items-center gap-1">
-        <span class="gem-sweep"></span><span class="text-3xl">🌟</span>
-        <span class="text-base">Single Touch</span>
-        <span class="text-[11px] font-sans opacity-90">1 Solo Player</span>
-      </button>
-      <button data-lmode="2" class="gem-btn gem-fire p-4 flex flex-col items-center gap-1">
-        <span class="gem-sweep"></span><span class="text-3xl">🔥💧</span>
-        <span class="text-base">2 Teams Split</span>
-        <span class="text-[11px] font-sans opacity-90">50 / 50 Battle</span>
-      </button>
-      <button data-lmode="3" class="gem-btn gem-bolt p-4 flex flex-col items-center gap-1">
-        <span class="gem-sweep"></span><span class="text-3xl">🔥💧⚡</span>
-        <span class="text-base">3 Teams Split</span>
-        <span class="text-[11px] font-sans opacity-90">3-Lane Race</span>
-      </button>
-      <button data-lmode="4" class="gem-btn gem-leaf p-4 flex flex-col items-center gap-1">
-        <span class="gem-sweep"></span><span class="text-3xl">⚔️4️⃣</span>
-        <span class="text-base">4 Teams Split</span>
-        <span class="text-[11px] font-sans opacity-90">4 Vertical Lanes</span>
-      </button>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-emerald-100 bg-black/30 rounded-2xl p-2.5 border border-white/10">
-      <label class="flex items-center gap-1.5 cursor-pointer">
-        <input id="opt-local-shuffle" type="checkbox" checked class="accent-yellow-400 w-4 h-4" />
-        <span>🔀 Shuffle choices per team</span>
-      </label>
-      <label class="flex items-center gap-1.5 cursor-pointer">
-        <input id="opt-local-fog" type="checkbox" checked class="accent-purple-400 w-4 h-4" />
-        <span>🌀 Cosmic Fog</span>
-      </label>
-      <label class="flex items-center gap-1.5 cursor-pointer">
-        <input id="opt-local-shuffle-qs" type="checkbox" class="accent-sky-400 w-4 h-4" />
-        <span>🔀 Shuffle Qs</span>
-      </label>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: Full Class Scoreboard Pop-Up Window -->
-<div id="modal-scoreboard" class="hidden fixed inset-0 z-[94] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-  <div class="glass-panel rounded-3xl p-4 sm:p-6 w-full max-w-4xl max-h-[88dvh] flex flex-col pop-in relative">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3 shrink-0">
-      <div class="flex items-center gap-2.5">
-        <span class="text-2xl">📋</span>
-        <div>
-          <h3 class="font-game font-bold text-xl sm:text-2xl text-yellow-200 leading-tight">Full Class Score Record</h3>
-          <div class="text-[11px] text-emerald-300/80">Sorted by highest score • Created by Teacher Mikee</div>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button id="btn-modal-export-scores" class="gem-btn gem-bolt px-3.5 py-2 text-xs sm:text-sm">📥 Export CSV</button>
-        <button id="btn-close-scoreboard-modal" class="gem-btn gem-fire px-3.5 py-2 text-xs sm:text-sm">✕ Close</button>
-      </div>
-    </div>
-    <div class="flex-1 min-h-0 overflow-auto mt-3 pr-1">
-      <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[520px]">
-        <thead class="sticky top-0 bg-emerald-950/95 z-10">
-          <tr class="border-b border-emerald-400/40 text-emerald-300 uppercase text-[11px] tracking-wider">
-            <th class="py-2.5 px-3">Rank</th>
-            <th class="py-2.5 px-3">Challenger</th>
-            <th class="py-2.5 px-3">Beast</th>
-            <th class="py-2.5 px-3 text-center">Correct</th>
-            <th class="py-2.5 px-3 text-center">Wrong</th>
-            <th class="py-2.5 px-3 text-center">Accuracy</th>
-            <th class="py-2.5 px-3 text-right">Total Score</th>
-          </tr>
-        </thead>
-        <tbody id="host-final-table"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: Live Late-Join Student QR Popup -->
-<div id="modal-student-qr" class="hidden fixed inset-0 z-[93] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="glass-panel rounded-3xl p-6 w-full max-w-sm text-center pop-in relative">
-    <button id="btn-close-stu-qr-modal" class="absolute top-3 right-3 gem-btn gem-obsidian w-9 h-9 text-sm">✕</button>
-    <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">Late Joiner Access</div>
-    <h3 class="font-game font-bold text-2xl text-white mt-1">Scan to Join Live!</h3>
-    <div id="live-stu-qr-box" class="bg-white p-3 rounded-2xl w-48 mx-auto my-4 qr-box shadow-[0_0_24px_rgba(56,189,248,0.45)]"></div>
-    <div class="text-sm text-emerald-100">Game Code: <strong id="live-stu-qr-code" class="font-mono text-2xl text-yellow-300 tracking-widest"></strong></div>
-    <p class="text-[11px] text-emerald-300/75 mt-2">Students can jump straight in without pausing the game!</p>
-  </div>
-</div>
-
 </body>
 </html>
