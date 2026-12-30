@@ -3728,7 +3728,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           state.sbClient.from('arena_players').upsert({
             id: state.stuId, room_code: state.stuRoom, name: state.stuName,
             avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak,
-            correct: state.stuCorrect, wrong: state.stuWrong, updated_at: new Date().toISOString()
+            correct: state.stuCorrect, wrong: state.stuWrong
           }).then(() => {}).catch(() => {});
         } catch (e) {}
       }
@@ -4201,28 +4201,34 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     $('btn-export-scores').onclick = exportScoresCSV;
     $('btn-play-again').onclick = startBattle;
     $('btn-end-to-lobby').onclick = () => {
-      sfx.click();
-      state.raceActive = false;
-      state.racePaused = false;
-      if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
-      clearInterval(state.hostTimerInterval);
-      if ($('host-race-overlay')) $('host-race-overlay').classList.add('hidden');
-      if ($('host-race-lobby')) $('host-race-lobby').classList.add('hidden');
-      state.players = [];
-      state.answers = [];
-      state.raceProgress = {};
-      state.raceFinishers = [];
-      state._raceUpdateCount = 0;
-      state.phase = 'lobby';
-      state.qIndex = 0;
-      restoreFullQuizIfSliced();
-      sbPendingQueue = [];
-      state.roomCode = genCode();
-      ensureSupabaseChannel(state.roomCode);
-      sfx.stopBGM();
-      switchView('home');
-      openLiveSetupModal();
-      toast('Cleared players & ready for a fresh game!', 'sky');
+      try {
+        sfx.click();
+        state.raceActive = false;
+        state.racePaused = false;
+        if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
+        clearInterval(state.hostTimerInterval);
+        if ($('host-race-overlay')) $('host-race-overlay').classList.add('hidden');
+        if ($('host-race-lobby')) $('host-race-lobby').classList.add('hidden');
+        state.players = [];
+        state.answers = [];
+        state.raceProgress = {};
+        state.raceFinishers = [];
+        state._raceUpdateCount = 0;
+        state.phase = 'lobby';
+        state.qIndex = 0;
+        if (typeof restoreFullQuizIfSliced === 'function') restoreFullQuizIfSliced();
+        if (Array.isArray(sbPendingQueue)) sbPendingQueue.length = 0;
+        if (typeof genCode === 'function') state.roomCode = genCode();
+        if (typeof ensureSupabaseChannel === 'function') ensureSupabaseChannel(state.roomCode);
+        if (sfx && typeof sfx.stopBGM === 'function') sfx.stopBGM();
+        switchView('home');
+        if (typeof openLiveSetupModal === 'function') openLiveSetupModal();
+        else if ($('modal-live-setup')) $('modal-live-setup').classList.remove('hidden');
+        toast('Cleared players & ready for a fresh game!', 'sky');
+      } catch (e) {
+        switchView('home');
+        if ($('modal-live-setup')) $('modal-live-setup').classList.remove('hidden');
+      }
     };
 
     // Remote QR Modal
@@ -5204,6 +5210,15 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
     state.racePaused = false;
     state.raceActive = true;
+    if (state.mode === 'supabase' && state.sbClient) {
+      try {
+        state.sbClient.from('arena_rooms').upsert({
+          code: state.roomCode, pin: state.remotePin, phase: 'question',
+          q_index: 0, paused: false, timer_left: state.raceTotalSec,
+          lightning: false, updated_at: new Date().toISOString()
+        }).then(() => {}).catch(() => {});
+      } catch (e) {}
+    }
     const liteQs = state.quiz.questions.map(qq => ({
       id: qq.id, type: qq.type, text: qq.text, options: qq.options, answer: qq.answer,
       image: (qq._thumb && qq._thumb.length < 22000) ? qq._thumb : ((qq.image && !qq.image.startsWith('data:')) ? qq.image : ''),
