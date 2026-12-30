@@ -977,7 +977,13 @@
   #stu-powerup-bar.hidden,
   #stu-status-banner.hidden,
   #host-q-img-wrap.hidden,
-  #modal-img-zoom.hidden {
+  #modal-img-zoom.hidden,
+  #modal-live-setup.hidden,
+  #modal-solo-setup.hidden,
+  #modal-team-setup.hidden,
+  #modal-race-setup.hidden,
+  #host-race-lobby.hidden,
+  #host-race-overlay.hidden {
     display: none !important;
   }
   .tap-guard {
@@ -1830,6 +1836,239 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     <div class="flex gap-2 mt-5 justify-center">
       <button id="btn-confirm-cancel" class="gem-btn gem-obsidian px-5 py-2.5 text-sm">Cancel</button>
       <button id="btn-confirm-ok" class="gem-btn gem-fire px-5 py-2.5 text-sm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- V8: Click-to-Zoom Question Picture Modal -->
+<div id="modal-img-zoom" class="hidden fixed inset-0 z-[90] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out">
+  <img id="modal-img-zoom-pic" class="max-w-[94vw] max-h-[90vh] rounded-3xl border-4 border-emerald-400/70 shadow-2xl object-contain bg-black/50" alt="Zoomed question visual" />
+  <button id="btn-close-img-zoom" type="button" class="fixed top-4 right-4 gem-btn gem-fire px-4 py-2 text-sm font-bold cursor-pointer">✕ Close</button>
+</div>
+
+<!-- V11: Team Mode Quick-Setup Modal -->
+<div id="modal-team-setup" class="hidden fixed inset-0 z-[85] bg-black/80 flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-emerald-400/50 shadow-2xl pop-in">
+    <div class="flex items-center justify-between">
+      <h2 class="font-game font-bold text-2xl text-yellow-200">⚔️ Team Battle Setup</h2>
+      <button id="btn-close-team-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">How many teams?</div>
+      <div class="grid grid-cols-3 gap-2" id="team-setup-count-row">
+        <button type="button" data-tcnt="2" class="gem-btn gem-water py-3 text-base font-bold">2 Teams</button>
+        <button type="button" data-tcnt="3" class="gem-btn gem-bolt py-3 text-base font-bold">3 Teams</button>
+        <button type="button" data-tcnt="4" class="gem-btn gem-cosmic py-3 text-base font-bold">4 Teams</button>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Seconds per Question</div>
+      <div class="grid grid-cols-5 gap-1.5" id="team-setup-time-row">
+        <button type="button" data-tsec="10" class="gem-btn gem-obsidian py-2 text-xs font-bold">10s</button>
+        <button type="button" data-tsec="15" class="gem-btn gem-obsidian py-2 text-xs font-bold">15s</button>
+        <button type="button" data-tsec="20" class="gem-btn gem-leaf py-2 text-xs font-bold">20s</button>
+        <button type="button" data-tsec="30" class="gem-btn gem-obsidian py-2 text-xs font-bold">30s</button>
+        <button type="button" data-tsec="45" class="gem-btn gem-obsidian py-2 text-xs font-bold">45s</button>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm text-emerald-100 font-semibold cursor-pointer">
+      <input id="team-setup-shuffle" type="checkbox" class="accent-sky-400 w-4 h-4" />
+      <span>🔀 Shuffle Question Order</span>
+    </label>
+    <button id="btn-confirm-team-start" type="button" class="gem-btn gem-fire py-3.5 text-lg font-bold">
+      <span class="gem-sweep"></span>🚀 Start Team Battle!
+    </button>
+  </div>
+</div>
+
+<!-- V11: Independent Racing Scoreboard Panel (shown inside host-play when pace=independent) -->
+<div id="host-race-overlay" style="background:radial-gradient(ellipse at top,#063526 0%,#031510 58%,#020807 100%);" class="hidden fixed inset-0 z-[60] p-3 sm:p-5 flex flex-col gap-3">
+  <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race</span>
+      <span id="race-room-pill" class="text-xs font-bold text-emerald-200">Room: ------</span>
+      <button id="btn-race-qr" type="button" class="gem-btn gem-water px-2.5 py-1 text-xs font-bold">📱 QR Join</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="font-game font-bold text-2xl sm:text-3xl text-yellow-200 tabular-nums mr-1" id="race-timer-display">05:00</div>
+      <button id="btn-race-pause" type="button" class="gem-btn gem-bolt px-3 py-1.5 text-xs font-bold">⏸ Pause</button>
+      <button id="btn-race-plus1m" type="button" class="gem-btn gem-leaf px-3 py-1.5 text-xs font-bold">+1 Min</button>
+      <button id="btn-race-end" type="button" class="gem-btn gem-fire px-3.5 py-1.5 text-xs sm:text-sm font-bold">🏁 Finish</button>
+    </div>
+  </div>
+  <!-- Live Battle Ticker -->
+  <div id="race-battle-ticker" class="rounded-xl bg-black/50 border border-emerald-400/35 px-4 py-1.5 text-center text-xs sm:text-sm font-bold text-yellow-200 shrink-0 truncate">
+    ⚡ Challengers are racing! Hit streaks and finish early for podium bonuses!
+  </div>
+  <!-- Live Racing Grid (Avatars, Scores, Progress, Streaks, Power-Ups — NO Q&A!) -->
+  <div id="race-lb-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 content-start"></div>
+</div>
+
+<!-- V12: Solo Mode Quick-Setup Modal -->
+<div id="modal-solo-setup" class="hidden fixed inset-0 z-[86] bg-black/80 flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-sky-400/55 shadow-2xl pop-in">
+    <div class="flex items-center justify-between">
+      <h2 class="font-game font-bold text-2xl text-yellow-200">🌟 Solo Mode Settings</h2>
+      <button id="btn-close-solo-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
+    </div>
+    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-400/35 px-3.5 py-2 text-xs text-emerald-200 text-center font-semibold">
+      ⚡ Original scoring active: <strong>2–10 pts</strong> per answer (speed + streak + bonuses)
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Timer per Question</div>
+      <div class="grid grid-cols-5 gap-1.5" id="solo-setup-time-row">
+        <button type="button" data-ssec="20" class="gem-btn gem-leaf py-2.5 text-xs sm:text-sm font-bold">20s</button>
+        <button type="button" data-ssec="30" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">30s</button>
+        <button type="button" data-ssec="40" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">40s</button>
+        <button type="button" data-ssec="50" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">50s</button>
+        <button type="button" data-ssec="60" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">60s</button>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm text-emerald-100 font-semibold cursor-pointer">
+      <input id="solo-setup-shuffle" type="checkbox" class="accent-sky-400 w-4 h-4" />
+      <span>🔀 Shuffle Question Order</span>
+    </label>
+    <button id="btn-confirm-solo-start" type="button" class="gem-btn gem-water py-3.5 text-lg font-bold">
+      <span class="gem-sweep"></span>🚀 Start Solo Mode!
+    </button>
+  </div>
+</div>
+
+<!-- V13: Independent Gaming Settings Modal -->
+<div id="modal-race-setup" class="hidden fixed inset-0 z-[87] bg-black/82 flex items-center justify-center p-4">
+  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-amber-400/60 shadow-2xl pop-in">
+    <div class="flex items-center justify-between">
+      <h2 class="font-game font-bold text-2xl text-amber-200">🏁 Independent Race Setup</h2>
+      <button id="btn-close-race-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Minutes to Play</div>
+      <div class="grid grid-cols-5 gap-1.5" id="race-setup-mins-row">
+        <button type="button" data-rmin="2" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">2m</button>
+        <button type="button" data-rmin="3" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">3m</button>
+        <button type="button" data-rmin="5" class="gem-btn gem-leaf py-2.5 text-xs sm:text-sm font-bold">5m</button>
+        <button type="button" data-rmin="8" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">8m</button>
+        <button type="button" data-rmin="10" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">10m</button>
+      </div>
+    </div>
+    <label class="flex items-center justify-between gap-2 rounded-2xl bg-black/35 border border-emerald-400/30 px-3.5 py-2.5 text-sm text-emerald-100 font-semibold cursor-pointer">
+      <span>🚪 Allow Late Joining</span>
+      <input id="race-setup-late" type="checkbox" checked class="accent-emerald-400 w-4 h-4" />
+    </label>
+    <label class="flex items-center justify-between gap-2 rounded-2xl bg-black/35 border border-emerald-400/30 px-3.5 py-2.5 text-sm text-emerald-100 font-semibold cursor-pointer">
+      <span>🔀 Shuffle Questions (Per Player)</span>
+      <input id="race-setup-shuffle" type="checkbox" checked class="accent-sky-400 w-4 h-4" />
+    </label>
+    <button id="btn-open-race-lobby" type="button" class="gem-btn gem-bolt py-3.5 text-lg font-bold text-slate-950">
+      <span class="gem-sweep"></span>🏁 Open Race Lobby!
+    </button>
+  </div>
+</div>
+
+<!-- V13: Dedicated Independent Race Lobby (NO leaderboard overlapping QR!) -->
+<div id="host-race-lobby" style="background:radial-gradient(ellipse at top,#063526 0%,#031510 58%,#020807 100%);" class="hidden fixed inset-0 z-[65] p-3 sm:p-5 flex flex-col gap-3">
+  <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race Lobby</span>
+      <span id="race-lobby-meta" class="text-xs font-bold text-emerald-200">5 min • Late Join ON • Per-Player Shuffle</span>
+    </div>
+    <button id="btn-race-lobby-back" type="button" class="gem-btn gem-obsidian px-3 py-1.5 text-xs font-bold">← Back to Teacher Lobby</button>
+  </div>
+  <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+    <div class="lg:col-span-5 glass-panel rounded-3xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+      <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold">Race Join Code</div>
+      <div id="race-lobby-code" class="font-game font-bold text-[clamp(2.2rem,5vw,3.6rem)] tracking-widest text-yellow-200 leading-none select-all">------</div>
+      <div id="race-lobby-qr" class="bg-white p-3.5 rounded-3xl shadow-[0_0_32px_rgba(250,204,21,0.4)] qr-box flex items-center justify-center" style="width:clamp(180px,36vh,300px);height:clamp(180px,36vh,300px);"></div>
+      <div class="text-xs font-bold text-amber-200 uppercase tracking-wider">Scan to Join Independent Race</div>
+    </div>
+    <div class="lg:col-span-7 glass-panel rounded-3xl p-4 flex flex-col gap-3 min-h-0">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-game font-bold text-xl text-emerald-100">🏁 Racers Ready (<span id="race-lobby-count" class="text-yellow-200">0</span>)</h2>
+        <button id="btn-race-lobby-start" type="button" class="gem-btn gem-leaf px-6 py-2.5 text-base font-bold">🚀 Start Race Now!</button>
+      </div>
+      <div id="race-lobby-players" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 content-start"></div>
+    </div>
+  </div>
+</div>
+
+<!-- V15: Unified Live Game Setup Pop-Up (Teacher Paced & Independent Gaming) -->
+<div id="modal-live-setup" class="hidden fixed inset-0 z-[88] bg-black/85 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+  <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-lg flex flex-col gap-3.5 border-2 border-emerald-400/60 shadow-2xl pop-in my-auto" style="background:linear-gradient(165deg,#073326 0%,#051b15 60%,#040c0b 100%);">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <h2 class="font-game font-bold text-2xl sm:text-3xl text-white leading-tight">🏟️ Live Game Setup</h2>
+        <div id="live-setup-quiz-sub" class="text-xs sm:text-sm text-emerald-200/90 font-semibold mt-0.5">Loaded: Quiz • 0 Qs</div>
+      </div>
+      <button id="btn-close-live-setup" type="button" class="text-emerald-200 hover:text-white text-xl bg-transparent border-0 cursor-pointer font-bold">✕</button>
+    </div>
+
+    <!-- Number of Questions (Both modes) -->
+    <div>
+      <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1.5">Number of Questions</div>
+      <div class="grid grid-cols-3 gap-2" id="ls-qcount-row">
+        <button type="button" data-lsqc="5" class="gem-btn gem-obsidian py-2.5 text-sm font-bold">5</button>
+        <button type="button" data-lsqc="10" class="gem-btn gem-obsidian py-2.5 text-sm font-bold">10</button>
+        <button type="button" data-lsqc="all" class="gem-btn gem-leaf py-2.5 text-sm font-bold">All</button>
+      </div>
+    </div>
+
+    <!-- Time to Answer Each Question (Both modes) -->
+    <div>
+      <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1.5">Time to Answer Each Question</div>
+      <div class="grid grid-cols-6 gap-1.5" id="ls-qtime-row">
+        <button type="button" data-lsqt="10" class="gem-btn gem-obsidian py-2 text-xs font-bold">10s</button>
+        <button type="button" data-lsqt="20" class="gem-btn gem-leaf py-2 text-xs font-bold">20s</button>
+        <button type="button" data-lsqt="30" class="gem-btn gem-obsidian py-2 text-xs font-bold">30s</button>
+        <button type="button" data-lsqt="40" class="gem-btn gem-obsidian py-2 text-xs font-bold">40s</button>
+        <button type="button" data-lsqt="50" class="gem-btn gem-obsidian py-2 text-xs font-bold">50s</button>
+        <button type="button" data-lsqt="60" class="gem-btn gem-obsidian py-2 text-xs font-bold">60s</button>
+      </div>
+    </div>
+
+    <!-- Game Mode Selector -->
+    <div>
+      <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1.5">Game Mode</div>
+      <div class="grid grid-cols-2 gap-2" id="ls-mode-row">
+        <button type="button" id="ls-mode-teacher" class="gem-btn gem-leaf py-2.5 text-xs sm:text-sm font-bold ring-2 ring-yellow-300">👨‍🏫 Teacher Paced</button>
+        <button type="button" id="ls-mode-indep" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">🏁 Independent Gaming</button>
+      </div>
+    </div>
+
+    <!-- Race Finish Time (Independent Gaming only — default 1 min!) -->
+    <div id="ls-race-dur-wrap" class="hidden rounded-2xl bg-black/35 border border-amber-400/40 px-4 py-2.5 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-xs font-bold text-amber-200">Time to Finish the Race</div>
+        <div class="text-[10px] text-emerald-200/75">Independent Gaming only</div>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="ls-race-minus" class="gem-btn gem-obsidian w-9 h-9 text-lg font-bold">−</button>
+        <span class="font-game font-bold text-xl text-yellow-200 w-14 text-center"><span id="ls-race-min-val">1</span> min</span>
+        <button type="button" id="ls-race-plus" class="gem-btn gem-leaf w-9 h-9 text-lg font-bold">+</button>
+      </div>
+    </div>
+
+    <!-- Toggles Row: Shuffle / Final 2 / Late Join -->
+    <div class="grid grid-cols-3 gap-2 text-[11px] text-emerald-100 font-semibold">
+      <label class="flex items-center justify-center gap-1.5 rounded-xl bg-black/35 border border-emerald-400/25 px-2 py-2 cursor-pointer">
+        <input id="ls-shuffle" type="checkbox" class="accent-sky-400 w-3.5 h-3.5" />
+        <span>🔀 Shuffle</span>
+      </label>
+      <label class="flex items-center justify-center gap-1.5 rounded-xl bg-black/35 border border-emerald-400/25 px-2 py-2 cursor-pointer">
+        <input id="ls-lightning" type="checkbox" checked class="accent-yellow-400 w-3.5 h-3.5" />
+        <span>⚡ Final 2</span>
+      </label>
+      <label class="flex items-center justify-center gap-1.5 rounded-xl bg-black/35 border border-emerald-400/25 px-2 py-2 cursor-pointer">
+        <input id="ls-late-join" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5" />
+        <span>🚪 Late Join</span>
+      </label>
+    </div>
+
+    <!-- Footer Buttons -->
+    <div class="grid grid-cols-2 gap-2.5 pt-1">
+      <button id="btn-ls-back" type="button" class="gem-btn gem-obsidian py-3 text-sm sm:text-base font-bold">← Back</button>
+      <button id="btn-ls-open-lobby" type="button" class="gem-btn gem-fire py-3 text-sm sm:text-base font-bold">
+        <span class="gem-sweep"></span>🚀 Open the Lobby
+      </button>
     </div>
   </div>
 </div>
@@ -3877,7 +4116,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       $('sfx-vol-val').textContent = `${e.target.value}%`;
     };
     $('slider-sfx-vol').onchange = () => sfx.click();
-    $('go-host').onclick = () => { sfx.click(); openLiveSetupModal(); };
+    $('go-host').onclick = () => { try { sfx.click(); if (typeof openLiveSetupModal === 'function') openLiveSetupModal(); else if ($('modal-live-setup')) $('modal-live-setup').classList.remove('hidden'); else switchView('host'); } catch (err) { switchView('host'); } };
     $('go-student').onclick = () => switchView('student');
     $('go-remote').onclick = () => switchView('remote');
     $('go-studio').onclick = () => switchView('studio');
@@ -5113,6 +5352,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     }
   }
 
+  window.openLiveSetupModal = openLiveSetupModal;
   function openLiveSetupModal() {
     restoreFullQuizIfSliced();
     const total = (state.quiz && state.quiz.questions ? state.quiz.questions.length : 0);
@@ -5144,6 +5384,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if (rw) rw.classList.toggle('hidden', !isI);
     };
 
+    if ($('go-host')) $('go-host').onclick = () => { sfx.click(); openLiveSetupModal(); };
     if ($('btn-close-live-setup')) $('btn-close-live-setup').onclick = () => $('modal-live-setup').classList.add('hidden');
     if ($('btn-ls-back')) $('btn-ls-back').onclick = () => $('modal-live-setup').classList.add('hidden');
 
@@ -5364,237 +5605,5 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   </div>
 </div>
 
-<!-- V8: Click-to-Zoom Question Picture Modal -->
-<div id="modal-img-zoom" class="hidden fixed inset-0 z-[90] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out">
-  <img id="modal-img-zoom-pic" class="max-w-[94vw] max-h-[90vh] rounded-3xl border-4 border-emerald-400/70 shadow-2xl object-contain bg-black/50" alt="Zoomed question visual" />
-  <button id="btn-close-img-zoom" type="button" class="fixed top-4 right-4 gem-btn gem-fire px-4 py-2 text-sm font-bold cursor-pointer">✕ Close</button>
-</div>
-
-<!-- V11: Team Mode Quick-Setup Modal -->
-<div id="modal-team-setup" class="hidden fixed inset-0 z-[85] bg-black/80 flex items-center justify-center p-4">
-  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-emerald-400/50 shadow-2xl pop-in">
-    <div class="flex items-center justify-between">
-      <h2 class="font-game font-bold text-2xl text-yellow-200">⚔️ Team Battle Setup</h2>
-      <button id="btn-close-team-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
-    </div>
-    <div>
-      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">How many teams?</div>
-      <div class="grid grid-cols-3 gap-2" id="team-setup-count-row">
-        <button type="button" data-tcnt="2" class="gem-btn gem-water py-3 text-base font-bold">2 Teams</button>
-        <button type="button" data-tcnt="3" class="gem-btn gem-bolt py-3 text-base font-bold">3 Teams</button>
-        <button type="button" data-tcnt="4" class="gem-btn gem-cosmic py-3 text-base font-bold">4 Teams</button>
-      </div>
-    </div>
-    <div>
-      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Seconds per Question</div>
-      <div class="grid grid-cols-5 gap-1.5" id="team-setup-time-row">
-        <button type="button" data-tsec="10" class="gem-btn gem-obsidian py-2 text-xs font-bold">10s</button>
-        <button type="button" data-tsec="15" class="gem-btn gem-obsidian py-2 text-xs font-bold">15s</button>
-        <button type="button" data-tsec="20" class="gem-btn gem-leaf py-2 text-xs font-bold">20s</button>
-        <button type="button" data-tsec="30" class="gem-btn gem-obsidian py-2 text-xs font-bold">30s</button>
-        <button type="button" data-tsec="45" class="gem-btn gem-obsidian py-2 text-xs font-bold">45s</button>
-      </div>
-    </div>
-    <label class="flex items-center gap-2 text-sm text-emerald-100 font-semibold cursor-pointer">
-      <input id="team-setup-shuffle" type="checkbox" class="accent-sky-400 w-4 h-4" />
-      <span>🔀 Shuffle Question Order</span>
-    </label>
-    <button id="btn-confirm-team-start" type="button" class="gem-btn gem-fire py-3.5 text-lg font-bold">
-      <span class="gem-sweep"></span>🚀 Start Team Battle!
-    </button>
-  </div>
-</div>
-
-<!-- V11: Independent Racing Scoreboard Panel (shown inside host-play when pace=independent) -->
-<div id="host-race-overlay" style="background:radial-gradient(ellipse at top,#063526 0%,#031510 58%,#020807 100%);" class="hidden fixed inset-0 z-[60] p-3 sm:p-5 flex flex-col gap-3">
-  <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-    <div class="flex items-center gap-2.5">
-      <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race</span>
-      <span id="race-room-pill" class="text-xs font-bold text-emerald-200">Room: ------</span>
-      <button id="btn-race-qr" type="button" class="gem-btn gem-water px-2.5 py-1 text-xs font-bold">📱 QR Join</button>
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="font-game font-bold text-2xl sm:text-3xl text-yellow-200 tabular-nums mr-1" id="race-timer-display">05:00</div>
-      <button id="btn-race-pause" type="button" class="gem-btn gem-bolt px-3 py-1.5 text-xs font-bold">⏸ Pause</button>
-      <button id="btn-race-plus1m" type="button" class="gem-btn gem-leaf px-3 py-1.5 text-xs font-bold">+1 Min</button>
-      <button id="btn-race-end" type="button" class="gem-btn gem-fire px-3.5 py-1.5 text-xs sm:text-sm font-bold">🏁 Finish</button>
-    </div>
-  </div>
-  <!-- Live Battle Ticker -->
-  <div id="race-battle-ticker" class="rounded-xl bg-black/50 border border-emerald-400/35 px-4 py-1.5 text-center text-xs sm:text-sm font-bold text-yellow-200 shrink-0 truncate">
-    ⚡ Challengers are racing! Hit streaks and finish early for podium bonuses!
-  </div>
-  <!-- Live Racing Grid (Avatars, Scores, Progress, Streaks, Power-Ups — NO Q&A!) -->
-  <div id="race-lb-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 content-start"></div>
-</div>
-
-<!-- V12: Solo Mode Quick-Setup Modal -->
-<div id="modal-solo-setup" class="hidden fixed inset-0 z-[86] bg-black/80 flex items-center justify-center p-4">
-  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-sky-400/55 shadow-2xl pop-in">
-    <div class="flex items-center justify-between">
-      <h2 class="font-game font-bold text-2xl text-yellow-200">🌟 Solo Mode Settings</h2>
-      <button id="btn-close-solo-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
-    </div>
-    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-400/35 px-3.5 py-2 text-xs text-emerald-200 text-center font-semibold">
-      ⚡ Original scoring active: <strong>2–10 pts</strong> per answer (speed + streak + bonuses)
-    </div>
-    <div>
-      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Timer per Question</div>
-      <div class="grid grid-cols-5 gap-1.5" id="solo-setup-time-row">
-        <button type="button" data-ssec="20" class="gem-btn gem-leaf py-2.5 text-xs sm:text-sm font-bold">20s</button>
-        <button type="button" data-ssec="30" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">30s</button>
-        <button type="button" data-ssec="40" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">40s</button>
-        <button type="button" data-ssec="50" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">50s</button>
-        <button type="button" data-ssec="60" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">60s</button>
-      </div>
-    </div>
-    <label class="flex items-center gap-2 text-sm text-emerald-100 font-semibold cursor-pointer">
-      <input id="solo-setup-shuffle" type="checkbox" class="accent-sky-400 w-4 h-4" />
-      <span>🔀 Shuffle Question Order</span>
-    </label>
-    <button id="btn-confirm-solo-start" type="button" class="gem-btn gem-water py-3.5 text-lg font-bold">
-      <span class="gem-sweep"></span>🚀 Start Solo Mode!
-    </button>
-  </div>
-</div>
-
-<!-- V13: Independent Gaming Settings Modal -->
-<div id="modal-race-setup" class="hidden fixed inset-0 z-[87] bg-black/82 flex items-center justify-center p-4">
-  <div class="glass-panel rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 border-2 border-amber-400/60 shadow-2xl pop-in">
-    <div class="flex items-center justify-between">
-      <h2 class="font-game font-bold text-2xl text-amber-200">🏁 Independent Race Setup</h2>
-      <button id="btn-close-race-setup" type="button" class="text-emerald-200 hover:text-white text-lg bg-transparent border-0 cursor-pointer font-bold">✕</button>
-    </div>
-    <div>
-      <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold mb-2">Minutes to Play</div>
-      <div class="grid grid-cols-5 gap-1.5" id="race-setup-mins-row">
-        <button type="button" data-rmin="2" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">2m</button>
-        <button type="button" data-rmin="3" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">3m</button>
-        <button type="button" data-rmin="5" class="gem-btn gem-leaf py-2.5 text-xs sm:text-sm font-bold">5m</button>
-        <button type="button" data-rmin="8" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">8m</button>
-        <button type="button" data-rmin="10" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">10m</button>
-      </div>
-    </div>
-    <label class="flex items-center justify-between gap-2 rounded-2xl bg-black/35 border border-emerald-400/30 px-3.5 py-2.5 text-sm text-emerald-100 font-semibold cursor-pointer">
-      <span>🚪 Allow Late Joining</span>
-      <input id="race-setup-late" type="checkbox" checked class="accent-emerald-400 w-4 h-4" />
-    </label>
-    <label class="flex items-center justify-between gap-2 rounded-2xl bg-black/35 border border-emerald-400/30 px-3.5 py-2.5 text-sm text-emerald-100 font-semibold cursor-pointer">
-      <span>🔀 Shuffle Questions (Per Player)</span>
-      <input id="race-setup-shuffle" type="checkbox" checked class="accent-sky-400 w-4 h-4" />
-    </label>
-    <button id="btn-open-race-lobby" type="button" class="gem-btn gem-bolt py-3.5 text-lg font-bold text-slate-950">
-      <span class="gem-sweep"></span>🏁 Open Race Lobby!
-    </button>
-  </div>
-</div>
-
-<!-- V13: Dedicated Independent Race Lobby (NO leaderboard overlapping QR!) -->
-<div id="host-race-lobby" style="background:radial-gradient(ellipse at top,#063526 0%,#031510 58%,#020807 100%);" class="hidden fixed inset-0 z-[65] p-3 sm:p-5 flex flex-col gap-3">
-  <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
-    <div class="flex items-center gap-2.5">
-      <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black uppercase tracking-wider">🏁 Independent Race Lobby</span>
-      <span id="race-lobby-meta" class="text-xs font-bold text-emerald-200">5 min • Late Join ON • Per-Player Shuffle</span>
-    </div>
-    <button id="btn-race-lobby-back" type="button" class="gem-btn gem-obsidian px-3 py-1.5 text-xs font-bold">← Back to Teacher Lobby</button>
-  </div>
-  <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-    <div class="lg:col-span-5 glass-panel rounded-3xl p-4 flex flex-col items-center justify-center gap-2 text-center">
-      <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold">Race Join Code</div>
-      <div id="race-lobby-code" class="font-game font-bold text-[clamp(2.2rem,5vw,3.6rem)] tracking-widest text-yellow-200 leading-none select-all">------</div>
-      <div id="race-lobby-qr" class="bg-white p-3.5 rounded-3xl shadow-[0_0_32px_rgba(250,204,21,0.4)] qr-box flex items-center justify-center" style="width:clamp(180px,36vh,300px);height:clamp(180px,36vh,300px);"></div>
-      <div class="text-xs font-bold text-amber-200 uppercase tracking-wider">Scan to Join Independent Race</div>
-    </div>
-    <div class="lg:col-span-7 glass-panel rounded-3xl p-4 flex flex-col gap-3 min-h-0">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="font-game font-bold text-xl text-emerald-100">🏁 Racers Ready (<span id="race-lobby-count" class="text-yellow-200">0</span>)</h2>
-        <button id="btn-race-lobby-start" type="button" class="gem-btn gem-leaf px-6 py-2.5 text-base font-bold">🚀 Start Race Now!</button>
-      </div>
-      <div id="race-lobby-players" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 content-start"></div>
-    </div>
-  </div>
-</div>
-
-<!-- V15: Unified Live Game Setup Pop-Up (Teacher Paced & Independent Gaming) -->
-<div id="modal-live-setup" class="hidden fixed inset-0 z-[88] bg-black/85 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-  <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-lg flex flex-col gap-3.5 border-2 border-emerald-400/60 shadow-2xl pop-in my-auto" style="background:linear-gradient(165deg,#073326 0%,#051b15 60%,#040c0b 100%);">
-    <div class="flex items-start justify-between gap-2">
-      <div>
-        <h2 class="font-game font-bold text-2xl sm:text-3xl text-white leading-tight">🏟️ Live Game Setup</h2>
-        <div id="live-setup-quiz-sub" class="text-xs sm:text-sm text-emerald-200/90 font-semibold mt-0.5">Loaded: Quiz • 0 Qs</div>
-      </div>
-      <button id="btn-close-live-setup" type="button" class="text-emerald-200 hover:text-white text-xl bg-transparent border-0 cursor-pointer font-bold">✕</button>
-    </div>
-
-    <!-- Number of Questions (Both modes) -->
-    <div>
-      <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1.5">Number of Questions</div>
-      <div class="grid grid-cols-3 gap-2" id="ls-qcount-row">
-        <button type="button" data-lsqc="5" class="gem-btn gem-obsidian py-2.5 text-sm font-bold">5</button>
-        <button type="button" data-lsqc="10" class="gem-btn gem-obsidian py-2.5 text-sm font-bold">10</button>
-        <button type="button" data-lsqc="all" class="gem-btn gem-leaf py-2.5 text-sm font-bold">All</button>
-      </div>
-    </div>
-
-    <!-- Time to Answer Each Question (Both modes) -->
-    <div>
-      <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1.5">Time to Answer Each Question</div>
-      <div class="grid grid-cols-6 gap-1.5" id="ls-qtime-row">
-        <button type="button" data-lsqt="10" class="gem-btn gem-obsidian py-2 text-xs font-bold">10s</button>
-        <button type="button" data-lsqt="20" class="gem-btn gem-leaf py-2 text-xs font-bold">20s</button>
-        <button type="button" data-lsqt="30" class="gem-btn gem-obsidian py-2 text-xs font-bold">30s</button>
-        <button type="button" data-lsqt="40" class="gem-btn gem-obsidian py-2 text-xs font-bold">40s</button>
-        <button type="button" data-lsqt="50" class="gem-btn gem-obsidian py-2 text-xs font-bold">50s</button>
-        <button type="button" data-lsqt="60" class="gem-btn gem-obsidian py-2 text-xs font-bold">60s</button>
-      </div>
-    </div>
-
-    <!-- Game Mode Selector -->
-    <div>
-      <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold mb-1.5">Game Mode</div>
-      <div class="grid grid-cols-2 gap-2" id="ls-mode-row">
-        <button type="button" id="ls-mode-teacher" class="gem-btn gem-leaf py-2.5 text-xs sm:text-sm font-bold ring-2 ring-yellow-300">👨‍🏫 Teacher Paced</button>
-        <button type="button" id="ls-mode-indep" class="gem-btn gem-obsidian py-2.5 text-xs sm:text-sm font-bold">🏁 Independent Gaming</button>
-      </div>
-    </div>
-
-    <!-- Race Finish Time (Independent Gaming only — default 1 min!) -->
-    <div id="ls-race-dur-wrap" class="hidden rounded-2xl bg-black/35 border border-amber-400/40 px-4 py-2.5 flex items-center justify-between gap-3">
-      <div>
-        <div class="text-xs font-bold text-amber-200">Time to Finish the Race</div>
-        <div class="text-[10px] text-emerald-200/75">Independent Gaming only</div>
-      </div>
-      <div class="flex items-center gap-2.5">
-        <button type="button" id="ls-race-minus" class="gem-btn gem-obsidian w-9 h-9 text-lg font-bold">−</button>
-        <span class="font-game font-bold text-xl text-yellow-200 w-14 text-center"><span id="ls-race-min-val">1</span> min</span>
-        <button type="button" id="ls-race-plus" class="gem-btn gem-leaf w-9 h-9 text-lg font-bold">+</button>
-      </div>
-    </div>
-
-    <!-- Toggles Row: Shuffle / Final 2 / Late Join -->
-    <div class="grid grid-cols-3 gap-2 text-[11px] text-emerald-100 font-semibold">
-      <label class="flex items-center justify-center gap-1.5 rounded-xl bg-black/35 border border-emerald-400/25 px-2 py-2 cursor-pointer">
-        <input id="ls-shuffle" type="checkbox" class="accent-sky-400 w-3.5 h-3.5" />
-        <span>🔀 Shuffle</span>
-      </label>
-      <label class="flex items-center justify-center gap-1.5 rounded-xl bg-black/35 border border-emerald-400/25 px-2 py-2 cursor-pointer">
-        <input id="ls-lightning" type="checkbox" checked class="accent-yellow-400 w-3.5 h-3.5" />
-        <span>⚡ Final 2</span>
-      </label>
-      <label class="flex items-center justify-center gap-1.5 rounded-xl bg-black/35 border border-emerald-400/25 px-2 py-2 cursor-pointer">
-        <input id="ls-late-join" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5" />
-        <span>🚪 Late Join</span>
-      </label>
-    </div>
-
-    <!-- Footer Buttons -->
-    <div class="grid grid-cols-2 gap-2.5 pt-1">
-      <button id="btn-ls-back" type="button" class="gem-btn gem-obsidian py-3 text-sm sm:text-base font-bold">← Back</button>
-      <button id="btn-ls-open-lobby" type="button" class="gem-btn gem-fire py-3 text-sm sm:text-base font-bold">
-        <span class="gem-sweep"></span>🚀 Open the Lobby
-      </button>
-    </div>
-  </div>
-</div>
 </body>
 </html>
