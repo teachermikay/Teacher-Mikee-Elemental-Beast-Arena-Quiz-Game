@@ -2767,6 +2767,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     stuStreak: 0,
     stuCorrect: 0,
     stuWrong: 0,
+    raceChests: true,
+    stuRaceChestsEnabled: true,
     stuPowerups: { fire: 1, water: 1, bolt: 1, leaf: 1 },
     activePowerup: null,
     stuAnsweredQ: -1,
@@ -2929,7 +2931,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       state.stuAnsweredQ = -1;
       if ($('stu-hud-score')) $('stu-hud-score').textContent = '0';
       if ($('stu-hud-streak')) $('stu-hud-streak').textContent = '0';
-      if ($('modal-race-chest')) $('modal-race-chest').classList.add('hidden');
+      if ($('modal-race-chest')) { $('modal-race-chest').classList.add('hidden'); $('modal-race-chest').style.display = ''; }
       if ($('stu-frost-overlay')) $('stu-frost-overlay').classList.add('hidden');
       // Auto-retry sync if RACE_Q_ITEM #0 hasn't arrived in 1.8s (prevents stuck 'Race Loading...')
       setTimeout(() => {
@@ -3111,7 +3113,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         }
       }
     } else if (msg.type === 'RACE_END' && state.view === 'student' && msg.room === state.stuRoom) {
-      if ($('modal-race-chest')) $('modal-race-chest').classList.add('hidden');
+      if ($('modal-race-chest')) { $('modal-race-chest').classList.add('hidden'); $('modal-race-chest').style.display = ''; }
       if ($('stu-frost-overlay')) $('stu-frost-overlay').classList.add('hidden');
       state.stuRaceActive = false;
       state.stuRaceFinished = false;
@@ -4232,7 +4234,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if (usedDouble) {
         $('stu-status-title').innerHTML = `⚡ DOUBLE ×2! <span class="text-yellow-300">+${pts.toLocaleString()} pts</span>`;
       }
-      const unlockChest = ok && state.stuRaceChestsEnabled && state.stuStreak > 0 && (state.stuStreak % 3 === 0);
+      const unlockChest = ok && (state.stuRaceChestsEnabled !== false) && state.stuStreak > 0 && (state.stuStreak % 3 === 0);
       const delayMs = unlockChest ? 650 : (ok ? 900 : 1400);
       const advanceToNextRaceQ = () => {
         if (!state.stuRaceActive) return;
@@ -4270,6 +4272,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           try {
             openRaceChestPicker(advanceToNextRaceQ);
           } catch (e) {
+            toast('Chest err: ' + (e && e.message ? e.message : String(e)), 'rose');
             advanceToNextRaceQ();
           }
         } else {
@@ -6225,6 +6228,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const res = $('chest-result');
     const finishAndContinue = () => {
       modal.classList.add('hidden');
+      modal.style.display = '';
       grid.querySelectorAll('[data-chest]').forEach(b => b.classList.remove('chest-opening'));
       if (typeof onDone === 'function') onDone();
     };
@@ -6234,6 +6238,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     grid.querySelectorAll('[data-chest]').forEach(b => b.classList.remove('chest-opening'));
     if ($('chest-sub')) $('chest-sub').textContent = 'Tap 1 chest to unleash your surprise power-up!';
     modal.classList.remove('hidden');
+    modal.style.display = 'flex';
     try { sfx.powerup(); } catch (e) {}
     broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'chest', playerId: state.stuId, text: `🎁 ${state.stuName} hit 3 in a row and unlocked a Mystery Chest!` });
 
