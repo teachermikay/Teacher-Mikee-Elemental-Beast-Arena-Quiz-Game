@@ -1349,6 +1349,33 @@
     padding: 12px 24px !important;
     border-radius: 1.1rem !important;
   }
+
+  /* V39: iPad / tablet bottom breathing room — zero cropped options below Safari bar! */
+  #student-play-card {
+    box-sizing: border-box !important;
+    padding-bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)) !important;
+    overflow-y: auto !important;
+  }
+  @media (min-width: 600px) and (max-width: 1180px) {
+    #view-student {
+      padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    }
+    #student-play-card {
+      gap: 6px !important;
+      padding-bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px)) !important;
+    }
+    #stu-q-wrap {
+      padding-top: 8px !important;
+      padding-bottom: 8px !important;
+    }
+    #stu-q-img {
+      max-height: clamp(72px, 16vh, 140px) !important;
+    }
+    #stu-answer-pad {
+      min-height: 0 !important;
+      padding-bottom: 4px !important;
+    }
+  }
 </style>
 
 
@@ -3078,6 +3105,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         if (state.view === 'host' && state.roomCode === code) {
           broadcastHostSnapshot();
         }
+        if (state.view === 'remote' && state.remConnected && String(state.remRoom || '').trim().toUpperCase() === code) {
+          try { sbChannel.send({ type: 'broadcast', event: 'arena_msg', payload: { type: 'REQUEST_SNAPSHOT', room: code, payload: { room: code, role: 'remote' }, ts: Date.now() } }); } catch (e) {}
+        }
         if (state.view === 'student' && state.stuRoom === code && state.stuName) {
           // Re-send JOIN safely so Smartboard always receives student even after slow mobile Wi-Fi
           try { sbChannel.send({ type: 'broadcast', event: 'arena_msg', payload: { type: 'REJOIN', room: code, payload: { room: code, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar }, ts: Date.now() } }); } catch (e) {}
@@ -3124,7 +3154,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
   function handleIncomingSync(msg) {
     if (!msg || !msg.type) return;
-    if (msg.type === 'REQUEST_SNAPSHOT' && state.view === 'host' && msg.room === state.roomCode) {
+    if (msg.type === 'REQUEST_SNAPSHOT' && state.view === 'host' && String(msg.room || '').trim().toUpperCase() === String(state.roomCode || '').trim().toUpperCase()) {
       const nowReq = Date.now();
       if (!window._lastHostSnapReply || nowReq - window._lastHostSnapReply > 1400) {
         window._lastHostSnapReply = nowReq;
@@ -3137,8 +3167,8 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       broadcastHostSnapshot();
     } else if (msg.type === 'ANSWER' && state.view === 'host' && msg.room === state.roomCode) {
       recordAnswerOnHost(msg.payload);
-    } else if (msg.type === 'REMOTE_CMD' && state.view === 'host' && msg.room === state.roomCode) {
-      if (msg.payload.pin === state.remotePin) executeRemoteCommand(msg.payload.cmd);
+    } else if (msg.type === 'REMOTE_CMD' && state.view === 'host' && String(msg.room || '').trim().toUpperCase() === String(state.roomCode || '').trim().toUpperCase()) {
+      if (String(msg.payload?.pin || '').trim() === String(state.remotePin || '').trim()) executeRemoteCommand(msg.payload.cmd);
     } else if (msg.type === 'SNAPSHOT') {
       if (state.view === 'student' && msg.room === state.stuRoom) {
         applySnapshotToStudent(msg.payload);
@@ -3416,7 +3446,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     const forceDb = !!opts.forceDb;
     const snap = buildHostSnapshot(tickOnly);
     broadcastLocal('SNAPSHOT', snap);
-    if (state.view === 'remote' && state.remRoom === state.roomCode) applySnapshotToRemote(snap);
+    if (state.view === 'remote' && String(state.remRoom || '').trim().toUpperCase() === String(state.roomCode || '').trim().toUpperCase()) applySnapshotToRemote(snap);
     // V8: Throttle DB writes & only upload heavy quiz_json ONCE per game/quiz edit (never every 1s tick!)
     if (state.mode === 'supabase' && state.sbClient && !tickOnly) {
       const now = Date.now();
@@ -5158,13 +5188,25 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       const code = $('rem-code-input').value.trim().toUpperCase();
       const pin = $('rem-pin-input').value.trim();
       if (!code || !pin) { toast('Enter room code and PIN!', 'rose'); return; }
-      state.remRoom = code; state.remConnected = true;
+      state.remRoom = code;
+      state.remPin = pin;
+      state.remConnected = true;
       $('rem-room-label').textContent = code;
       $('remote-login-card').classList.add('hidden');
       $('remote-panel').classList.remove('hidden');
       ensureSupabaseChannel(code);
-      if (code === state.roomCode) applySnapshotToRemote(buildHostSnapshot());
-      toast('Remote Ready!', 'gold');
+      if (code === String(state.roomCode || '').trim().toUpperCase() && state.view === 'host') {
+        applySnapshotToRemote(buildHostSnapshot());
+      } else {
+        // Ask Host Smartboard for immediate live state over Realtime Broadcast
+        broadcastLocal('REQUEST_SNAPSHOT', { room: code, role: 'remote' });
+        setTimeout(() => {
+          if (state.view === 'remote' && state.remConnected && state.remRoom === code) {
+            broadcastLocal('REQUEST_SNAPSHOT', { room: code, role: 'remote' });
+          }
+        }, 1200);
+      }
+      toast('Connecting to Room ' + code + '...', 'gold');
     };
     const sendRem = cmd => {
       if (state.remRoom === state.roomCode) executeRemoteCommand(cmd);
