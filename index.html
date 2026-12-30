@@ -4183,6 +4183,127 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     });
   }
 
+  /* ==================== V28: ELEMENTAL CHEST POWER-UPS ==================== */
+  function triggerStudentFrost(fromName) {
+    const ov = $('stu-frost-overlay');
+    if (!ov) return;
+    let left = 3;
+    if ($('stu-frost-sub')) $('stu-frost-sub').textContent = `${fromName} hit you with a Frost Strike!`;
+    if ($('stu-frost-timer')) $('stu-frost-timer').textContent = String(left);
+    ov.classList.remove('hidden');
+    try { sfx.wrong(); } catch (e) {}
+    const iv = setInterval(() => {
+      left--;
+      if ($('stu-frost-timer')) $('stu-frost-timer').textContent = String(Math.max(0, left));
+      if (left <= 0 || !state.stuRaceActive) {
+        clearInterval(iv);
+        ov.classList.add('hidden');
+      }
+    }, 1000);
+  }
+
+  function openRaceChestPicker(onDone) {
+    const modal = $('modal-race-chest');
+    const grid = $('chest-grid');
+    const res = $('chest-result');
+    const finishAndContinue = () => {
+      modal.classList.add('hidden');
+      modal.style.display = '';
+      grid.querySelectorAll('[data-chest]').forEach(b => b.classList.remove('chest-opening'));
+      if (typeof onDone === 'function') onDone();
+    };
+    if (!modal || !grid || !res) { if (typeof onDone === 'function') onDone(); return; }
+    grid.classList.remove('hidden');
+    res.classList.add('hidden');
+    grid.querySelectorAll('[data-chest]').forEach(b => b.classList.remove('chest-opening'));
+    if ($('chest-sub')) $('chest-sub').textContent = 'Tap 1 chest to unleash your surprise power-up!';
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+    try { sfx.powerup(); } catch (e) {}
+    try { broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'chest', playerId: state.stuId, text: `🎁 ${state.stuName} hit 3 in a row and unlocked a Mystery Chest!` }); } catch (e) {}
+
+    let picked = false;
+    let closeTimer = null;
+    const autoPickTimer = setTimeout(() => {
+      if (!picked) { finishAndContinue(); }
+    }, 12000);
+
+    const pickReward = (btnEl) => {
+      if (btnEl) btnEl.classList.add('chest-opening');
+      try { sfx.tone(440, 0.08, 'triangle', 0.16, 0, 660); sfx.tone(660, 0.12, 'triangle', 0.16, 0.09, 990); } catch (e) {}
+      setTimeout(() => {
+        const pool = ['double', 'steal', 'frost', 'shield', 'bonus'];
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        const rivals = (state.stuRaceLbCache || []).filter(p => p.id !== state.stuId && p.name);
+        const target = rivals.length > 0 ? rivals[Math.floor(Math.random() * Math.min(3, rivals.length))] : null;
+
+        let icon = '🎁', title = '', desc = '';
+        if (chosen === 'double') {
+          state.stuDoubleLeft = 2;
+          icon = '⚡'; title = 'Double Points ×2!'; desc = 'Your next 2 correct answers earn DOUBLE points!';
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'double', text: `⚡ ${state.stuName} activated Double Points (×2)!` });
+        } else if (chosen === 'shield') {
+          state.stuHasShield = true;
+          icon = '🍃'; title = 'Nature Shield!'; desc = 'Blocks the next Steal or Frost Strike automatically!';
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'shield', text: `🍃 ${state.stuName} equipped a Nature Shield!` });
+        } else if (chosen === 'steal' && target) {
+          const amt = 150 + Math.floor(Math.random() * 4) * 50;
+          state.stuScore += amt;
+          $('stu-hud-score').textContent = state.stuScore.toLocaleString();
+          icon = '🌊'; title = `Elemental Steal! +${amt}`; desc = `You stole ${amt} pts from ${target.name}!`;
+          broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'steal', targetId: target.id, fromName: state.stuName, amount: amt });
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'steal', targetId: target.id, amount: amt, text: `🌊 ${state.stuName} stole ${amt} pts from ${target.name}!` });
+        } else if (chosen === 'frost' && target) {
+          icon = '🧊'; title = 'Frost Strike!'; desc = `You froze ${target.name} for 3 seconds!`;
+          broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'frost', targetId: target.id, fromName: state.stuName });
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'frost', text: `🧊 ${state.stuName} froze ${target.name} for 3 seconds!` });
+        } else {
+          const bonus = 250 + Math.floor(Math.random() * 8) * 50;
+          state.stuScore += bonus;
+          $('stu-hud-score').textContent = state.stuScore.toLocaleString();
+          icon = '🎁'; title = `Mystery Bonus! +${bonus}`; desc = 'Instant bonus points added to your score!';
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'bonus', text: `🎁 ${state.stuName} found a +${bonus} Mystery Bonus!` });
+        }
+
+        if (chosen === 'bonus' || (chosen === 'steal' && target)) {
+          try { launchConfetti(900); } catch (e) {}
+          broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: state.stuRaceIdx, lap: state.stuRaceLap || 1, done: false, isCorrect: true, pts: 0 });
+          if (state.mode === 'supabase' && state.sbClient) {
+            try {
+              state.sbClient.from('arena_players').upsert({
+                id: state.stuId, room_code: state.stuRoom, name: state.stuName,
+                avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak,
+                correct: state.stuCorrect, wrong: state.stuWrong
+              }).then(() => {}).catch(() => {});
+            } catch (e) {}
+          }
+        }
+
+        grid.classList.add('hidden');
+        res.classList.remove('hidden');
+        $('chest-res-icon').textContent = icon;
+        $('chest-res-title').textContent = title;
+        $('chest-res-desc').textContent = desc;
+        try { sfx.fanfare(); } catch (e) {}
+        const cBtn = $('btn-chest-continue');
+        if (cBtn) {
+          cBtn.onclick = () => { clearTimeout(closeTimer); finishAndContinue(); };
+        }
+        closeTimer = setTimeout(() => { finishAndContinue(); }, 2800);
+      }, 460);
+    };
+
+    grid.querySelectorAll('[data-chest]').forEach(btn => {
+      btn.onclick = () => {
+        if (picked) return;
+        picked = true;
+        clearTimeout(autoPickTimer);
+        pickReward(btn);
+      };
+    });
+  }
+
+
   function submitStudentAnswer(choice) {
     if (state.stuRaceActive && Array.isArray(state.stuRaceQuestions)) {
       const rq = state.stuRaceQuestions[state.stuRaceIdx];
@@ -4269,7 +4390,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
       setTimeout(() => {
         if (!state.stuRaceActive) return;
-        if (unlockChest && typeof openRaceChestPicker === 'function') {
+        if (unlockChest) {
           try {
             openRaceChestPicker(advanceToNextRaceQ);
           } catch (e) {
@@ -6204,125 +6325,6 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   })();
 
 
-  /* ==================== V28: ELEMENTAL CHEST POWER-UPS ==================== */
-  function triggerStudentFrost(fromName) {
-    const ov = $('stu-frost-overlay');
-    if (!ov) return;
-    let left = 3;
-    if ($('stu-frost-sub')) $('stu-frost-sub').textContent = `${fromName} hit you with a Frost Strike!`;
-    if ($('stu-frost-timer')) $('stu-frost-timer').textContent = String(left);
-    ov.classList.remove('hidden');
-    try { sfx.wrong(); } catch (e) {}
-    const iv = setInterval(() => {
-      left--;
-      if ($('stu-frost-timer')) $('stu-frost-timer').textContent = String(Math.max(0, left));
-      if (left <= 0 || !state.stuRaceActive) {
-        clearInterval(iv);
-        ov.classList.add('hidden');
-      }
-    }, 1000);
-  }
-
-  function openRaceChestPicker(onDone) {
-    const modal = $('modal-race-chest');
-    const grid = $('chest-grid');
-    const res = $('chest-result');
-    const finishAndContinue = () => {
-      modal.classList.add('hidden');
-      modal.style.display = '';
-      grid.querySelectorAll('[data-chest]').forEach(b => b.classList.remove('chest-opening'));
-      if (typeof onDone === 'function') onDone();
-    };
-    if (!modal || !grid || !res) { if (typeof onDone === 'function') onDone(); return; }
-    grid.classList.remove('hidden');
-    res.classList.add('hidden');
-    grid.querySelectorAll('[data-chest]').forEach(b => b.classList.remove('chest-opening'));
-    if ($('chest-sub')) $('chest-sub').textContent = 'Tap 1 chest to unleash your surprise power-up!';
-    modal.classList.remove('hidden');
-    modal.style.display = 'flex';
-    try { sfx.powerup(); } catch (e) {}
-    try { broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'chest', playerId: state.stuId, text: `🎁 ${state.stuName} hit 3 in a row and unlocked a Mystery Chest!` }); } catch (e) {}
-
-    let picked = false;
-    let closeTimer = null;
-    const autoPickTimer = setTimeout(() => {
-      if (!picked) { finishAndContinue(); }
-    }, 12000);
-
-    const pickReward = (btnEl) => {
-      if (btnEl) btnEl.classList.add('chest-opening');
-      try { sfx.tone(440, 0.08, 'triangle', 0.16, 0, 660); sfx.tone(660, 0.12, 'triangle', 0.16, 0.09, 990); } catch (e) {}
-      setTimeout(() => {
-        const pool = ['double', 'steal', 'frost', 'shield', 'bonus'];
-        const chosen = pool[Math.floor(Math.random() * pool.length)];
-        const rivals = (state.stuRaceLbCache || []).filter(p => p.id !== state.stuId && p.name);
-        const target = rivals.length > 0 ? rivals[Math.floor(Math.random() * Math.min(3, rivals.length))] : null;
-
-        let icon = '🎁', title = '', desc = '';
-        if (chosen === 'double') {
-          state.stuDoubleLeft = 2;
-          icon = '⚡'; title = 'Double Points ×2!'; desc = 'Your next 2 correct answers earn DOUBLE points!';
-          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'double', text: `⚡ ${state.stuName} activated Double Points (×2)!` });
-        } else if (chosen === 'shield') {
-          state.stuHasShield = true;
-          icon = '🍃'; title = 'Nature Shield!'; desc = 'Blocks the next Steal or Frost Strike automatically!';
-          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'shield', text: `🍃 ${state.stuName} equipped a Nature Shield!` });
-        } else if (chosen === 'steal' && target) {
-          const amt = 150 + Math.floor(Math.random() * 4) * 50;
-          state.stuScore += amt;
-          $('stu-hud-score').textContent = state.stuScore.toLocaleString();
-          icon = '🌊'; title = `Elemental Steal! +${amt}`; desc = `You stole ${amt} pts from ${target.name}!`;
-          broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'steal', targetId: target.id, fromName: state.stuName, amount: amt });
-          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'steal', targetId: target.id, amount: amt, text: `🌊 ${state.stuName} stole ${amt} pts from ${target.name}!` });
-        } else if (chosen === 'frost' && target) {
-          icon = '🧊'; title = 'Frost Strike!'; desc = `You froze ${target.name} for 3 seconds!`;
-          broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'frost', targetId: target.id, fromName: state.stuName });
-          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'frost', text: `🧊 ${state.stuName} froze ${target.name} for 3 seconds!` });
-        } else {
-          const bonus = 250 + Math.floor(Math.random() * 8) * 50;
-          state.stuScore += bonus;
-          $('stu-hud-score').textContent = state.stuScore.toLocaleString();
-          icon = '🎁'; title = `Mystery Bonus! +${bonus}`; desc = 'Instant bonus points added to your score!';
-          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'bonus', text: `🎁 ${state.stuName} found a +${bonus} Mystery Bonus!` });
-        }
-
-        if (chosen === 'bonus' || (chosen === 'steal' && target)) {
-          try { launchConfetti(900); } catch (e) {}
-          broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: state.stuRaceIdx, lap: state.stuRaceLap || 1, done: false, isCorrect: true, pts: 0 });
-          if (state.mode === 'supabase' && state.sbClient) {
-            try {
-              state.sbClient.from('arena_players').upsert({
-                id: state.stuId, room_code: state.stuRoom, name: state.stuName,
-                avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak,
-                correct: state.stuCorrect, wrong: state.stuWrong
-              }).then(() => {}).catch(() => {});
-            } catch (e) {}
-          }
-        }
-
-        grid.classList.add('hidden');
-        res.classList.remove('hidden');
-        $('chest-res-icon').textContent = icon;
-        $('chest-res-title').textContent = title;
-        $('chest-res-desc').textContent = desc;
-        try { sfx.fanfare(); } catch (e) {}
-        const cBtn = $('btn-chest-continue');
-        if (cBtn) {
-          cBtn.onclick = () => { clearTimeout(closeTimer); finishAndContinue(); };
-        }
-        closeTimer = setTimeout(() => { finishAndContinue(); }, 2800);
-      }, 460);
-    };
-
-    grid.querySelectorAll('[data-chest]').forEach(btn => {
-      btn.onclick = () => {
-        if (picked) return;
-        picked = true;
-        clearTimeout(autoPickTimer);
-        pickReward(btn);
-      };
-    });
-  }
 
   wireV5Events();
     syncQuizMetaUI();
