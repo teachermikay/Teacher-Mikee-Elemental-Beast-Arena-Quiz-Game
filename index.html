@@ -1132,6 +1132,61 @@
   }
   #host-race-overlay > * { position: relative; z-index: 1; }
   #host-race-overlay .race-ambient-orb { position: absolute !important; z-index: 0 !important; }
+
+  /* V31: Premium Elemental Chests */
+  @keyframes chestFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-6px) rotate(-1.5deg); }
+  }
+  @keyframes chestOpenShake {
+    0% { transform: scale(1) rotate(0deg); }
+    20% { transform: scale(1.08) rotate(-7deg); }
+    45% { transform: scale(1.12) rotate(7deg); }
+    70% { transform: scale(1.15) rotate(-5deg); }
+    100% { transform: scale(1.22) rotate(0deg); opacity: 0; }
+  }
+  @keyframes chestBurstIn {
+    0% { opacity: 0; transform: scale(0.55) translateY(18px); }
+    55% { opacity: 1; transform: scale(1.06) translateY(-4px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes chestIconBounce {
+    0%, 100% { transform: scale(1) translateY(0); }
+    40% { transform: scale(1.16) translateY(-8px); }
+  }
+  @keyframes chestRaysSpin {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+  .chest-stage-rays {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 620px; height: 620px;
+    border-radius: 9999px;
+    background: repeating-conic-gradient(from 0deg, rgba(250,204,21,0.16) 0deg 14deg, transparent 14deg 30deg);
+    animation: chestRaysSpin 18s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .chest-card {
+    background: rgba(0, 0, 0, 0.32);
+    border: 2px solid rgba(253, 224, 71, 0.38);
+    border-radius: 1.35rem;
+    padding: 0.7rem 0.5rem 0.6rem;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    animation: chestFloat 2.8s ease-in-out infinite;
+  }
+  .chest-card:nth-child(2) { animation-delay: -0.9s; }
+  .chest-card:nth-child(3) { animation-delay: -1.8s; }
+  .chest-card:hover {
+    transform: translateY(-8px) scale(1.06);
+    border-color: rgba(254, 240, 138, 0.95);
+    box-shadow: 0 0 26px rgba(250, 204, 21, 0.55);
+  }
+  .chest-opening { animation: chestOpenShake 0.48s ease-in forwards !important; pointer-events: none; }
+  .chest-burst-in { animation: chestBurstIn 0.5s cubic-bezier(.22,1,.36,1) both; }
+  .chest-icon-bounce { animation: chestIconBounce 1.1s ease-in-out infinite; }
 </style>
 
 
@@ -2286,21 +2341,70 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
 
 <!-- Modal: Live Late-Join Student QR Popup -->
 
-<!-- V28: Elemental Chest Mystery Picker (Student Device) -->
-<div id="modal-race-chest" class="hidden fixed inset-0 z-[95] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-md text-center pop-in border border-amber-300/60 shadow-[0_0_40px_rgba(250,204,21,0.35)]">
-    <div class="text-xs uppercase tracking-widest text-amber-300 font-black">Streak Unlocked!</div>
-    <h3 class="font-game font-bold text-2xl sm:text-3xl text-yellow-100 mt-1">Pick a Mystery Chest!</h3>
-    <p id="chest-sub" class="text-xs text-emerald-200/85 mt-1 mb-4">Tap 1 chest for a surprise Elemental Power-Up!</p>
-    <div id="chest-grid" class="grid grid-cols-3 gap-3 mb-3">
-      <button type="button" data-chest="0" class="gem-btn gem-bolt py-6 text-4xl hover:scale-105 transition-transform">🎁</button>
-      <button type="button" data-chest="1" class="gem-btn gem-cosmic py-6 text-4xl hover:scale-105 transition-transform">🎁</button>
-      <button type="button" data-chest="2" class="gem-btn gem-fire py-6 text-4xl hover:scale-105 transition-transform">🎁</button>
+<!-- V31: Premium Elemental Chest Mystery Picker (Blooket-Style, SVG + Burst FX) -->
+<div id="modal-race-chest" class="hidden fixed inset-0 z-[95] flex items-center justify-center p-4" style="background:radial-gradient(circle at center, rgba(6,78,59,0.86) 0%, rgba(2,16,14,0.94) 68%, rgba(0,0,0,0.97) 100%); backdrop-filter:blur(6px);">
+  <div class="chest-stage-rays"></div>
+  <div class="glass-panel rounded-3xl p-5 sm:p-7 w-full max-w-lg text-center pop-in relative z-10 border-2 border-yellow-300/70 shadow-[0_0_55px_rgba(250,204,21,0.4)]">
+    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-xs uppercase tracking-widest text-yellow-200 font-black">🔥 3-in-a-Row Streak!</div>
+    <h3 class="font-game font-bold text-2xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-amber-400 mt-2">Choose an Elemental Chest</h3>
+    <p id="chest-sub" class="text-xs sm:text-sm text-emerald-100/90 mt-1 mb-5">Tap 1 chest to unleash your surprise power-up!</p>
+    <div id="chest-grid" class="grid grid-cols-3 gap-3 sm:gap-4 mb-2">
+      <button type="button" data-chest="0" class="chest-card chest-card-fire group" aria-label="Fire Elemental Chest">
+        <svg viewBox="0 0 120 110" class="w-full h-24 sm:h-28 drop-shadow-[0_8px_16px_rgba(255,90,38,0.5)]">
+          <defs>
+            <linearGradient id="cfBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8a4c"/><stop offset="100%" stop-color="#9a1f05"/></linearGradient>
+            <linearGradient id="cfGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+          </defs>
+          <ellipse cx="60" cy="96" rx="44" ry="8" fill="rgba(0,0,0,0.45)"/>
+          <path d="M16 46 Q60 10 104 46 L104 56 L16 56 Z" fill="url(#cfBody)" stroke="url(#cfGold)" stroke-width="5"/>
+          <rect x="18" y="54" width="84" height="40" rx="8" fill="url(#cfBody)" stroke="url(#cfGold)" stroke-width="5"/>
+          <rect x="52" y="28" width="16" height="66" fill="url(#cfGold)"/>
+          <rect x="18" y="52" width="84" height="9" fill="url(#cfGold)"/>
+          <circle cx="60" cy="58" r="11" fill="#fef08a" stroke="#92400e" stroke-width="3"/>
+          <path d="M60 51 C63 55 66 57 64 62 C62 65 58 65 56 62 C54 58 57 55 60 51 Z" fill="#ef4444"/>
+        </svg>
+        <div class="font-game font-bold text-xs sm:text-sm text-amber-200 mt-1">Ember</div>
+      </button>
+      <button type="button" data-chest="1" class="chest-card chest-card-leaf group" aria-label="Emerald Elemental Chest">
+        <svg viewBox="0 0 120 110" class="w-full h-24 sm:h-28 drop-shadow-[0_8px_16px_rgba(16,185,129,0.55)]">
+          <defs>
+            <linearGradient id="clBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#065f46"/></linearGradient>
+            <linearGradient id="clGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#ca8a04"/></linearGradient>
+          </defs>
+          <ellipse cx="60" cy="96" rx="44" ry="8" fill="rgba(0,0,0,0.45)"/>
+          <path d="M16 46 Q60 10 104 46 L104 56 L16 56 Z" fill="url(#clBody)" stroke="url(#clGold)" stroke-width="5"/>
+          <rect x="18" y="54" width="84" height="40" rx="8" fill="url(#clBody)" stroke="url(#clGold)" stroke-width="5"/>
+          <rect x="52" y="28" width="16" height="66" fill="url(#clGold)"/>
+          <rect x="18" y="52" width="84" height="9" fill="url(#clGold)"/>
+          <circle cx="60" cy="58" r="11" fill="#fef08a" stroke="#065f46" stroke-width="3"/>
+          <path d="M66 51 C56 51 52 57 54 64 C61 65 67 60 66 51 Z" fill="#10b981"/>
+        </svg>
+        <div class="font-game font-bold text-xs sm:text-sm text-emerald-200 mt-1">Emerald</div>
+      </button>
+      <button type="button" data-chest="2" class="chest-card chest-card-cosmic group" aria-label="Cosmic Elemental Chest">
+        <svg viewBox="0 0 120 110" class="w-full h-24 sm:h-28 drop-shadow-[0_8px_16px_rgba(168,85,247,0.55)]">
+          <defs>
+            <linearGradient id="ccBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#4c1d95"/></linearGradient>
+            <linearGradient id="ccGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+          </defs>
+          <ellipse cx="60" cy="96" rx="44" ry="8" fill="rgba(0,0,0,0.45)"/>
+          <path d="M16 46 Q60 10 104 46 L104 56 L16 56 Z" fill="url(#ccBody)" stroke="url(#ccGold)" stroke-width="5"/>
+          <rect x="18" y="54" width="84" height="40" rx="8" fill="url(#ccBody)" stroke="url(#ccGold)" stroke-width="5"/>
+          <rect x="52" y="28" width="16" height="66" fill="url(#ccGold)"/>
+          <rect x="18" y="52" width="84" height="9" fill="url(#ccGold)"/>
+          <circle cx="60" cy="58" r="11" fill="#fef08a" stroke="#581c87" stroke-width="3"/>
+          <polygon points="60,50 62.5,56 68,56.5 63.5,60 65,65.5 60,62.2 55,65.5 56.5,60 52,56.5 57.5,56" fill="#9333ea"/>
+        </svg>
+        <div class="font-game font-bold text-xs sm:text-sm text-purple-200 mt-1">Cosmic</div>
+      </button>
     </div>
-    <div id="chest-result" class="hidden py-3 px-4 rounded-2xl bg-black/45 border border-yellow-300/40 text-center">
-      <div id="chest-res-icon" class="text-5xl mb-1 pop-in"></div>
-      <div id="chest-res-title" class="font-game font-bold text-xl text-yellow-200"></div>
-      <div id="chest-res-desc" class="text-xs text-emerald-100 mt-1"></div>
+    <div id="chest-result" class="hidden py-5 px-5 rounded-3xl bg-black/50 border-2 border-yellow-300/60 text-center chest-burst-in">
+      <div id="chest-res-icon" class="text-6xl sm:text-7xl mb-2 chest-icon-bounce"></div>
+      <div id="chest-res-title" class="font-game font-bold text-2xl sm:text-3xl text-yellow-200"></div>
+      <div id="chest-res-desc" class="text-sm text-emerald-100/95 mt-1.5 mb-4"></div>
+      <button id="btn-chest-continue" type="button" class="gem-btn gem-leaf px-7 py-2.5 text-base font-bold">
+        <span class="gem-sweep"></span>Continue →
+      </button>
     </div>
   </div>
 </div>
@@ -2827,10 +2931,6 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if ($('stu-hud-streak')) $('stu-hud-streak').textContent = '0';
       if ($('modal-race-chest')) $('modal-race-chest').classList.add('hidden');
       if ($('stu-frost-overlay')) $('stu-frost-overlay').classList.add('hidden');
-      if ($('stu-chest-pill')) {
-        $('stu-chest-pill').textContent = '🎁 0/3';
-        $('stu-chest-pill').classList.toggle('hidden', !state.stuRaceChestsEnabled);
-      }
       // Auto-retry sync if RACE_Q_ITEM #0 hasn't arrived in 1.8s (prevents stuck 'Race Loading...')
       setTimeout(() => {
         if (state.stuRaceActive && !state.stuRaceStartedUI && state.view === 'student') {
@@ -2973,6 +3073,10 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     } else if (msg.type === 'RACE_POWER_EVENT' && state.view === 'host' && String(msg.room || '').trim().toUpperCase() === String(state.roomCode || '').trim().toUpperCase()) {
       const ev = msg.payload || {};
       if (ev.text) { pushRaceTicker(ev.text); try { sfx.powerup(); } catch (e) {} }
+      if (ev.kind === 'chest' && ev.playerId) {
+        const cp = state.players.find(p => p.id === ev.playerId);
+        if (cp) { cp._chestTs = Date.now(); renderRaceScoreboardNow(); }
+      }
       if (ev.kind === 'steal' && ev.targetId && ev.amount > 0) {
         const tgt = state.players.find(p => p.id === ev.targetId);
         if (tgt) tgt.score = Math.max(0, (tgt.score || 0) - ev.amount);
@@ -3009,7 +3113,6 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     } else if (msg.type === 'RACE_END' && state.view === 'student' && msg.room === state.stuRoom) {
       if ($('modal-race-chest')) $('modal-race-chest').classList.add('hidden');
       if ($('stu-frost-overlay')) $('stu-frost-overlay').classList.add('hidden');
-      if ($('stu-chest-pill')) $('stu-chest-pill').classList.add('hidden');
       state.stuRaceActive = false;
       state.stuRaceFinished = false;
       const lb = msg.payload.leaderboard || [];
@@ -3442,6 +3545,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function startBattle() {
+    if ($('btn-play-again')) $('btn-play-again').classList.remove('hidden');
     if (state.quiz.questions.length === 0) {
       toast('Add at least 1 question in Quiz Studio first!', 'rose');
       return;
@@ -4128,14 +4232,9 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
       if (usedDouble) {
         $('stu-status-title').innerHTML = `⚡ DOUBLE ×2! <span class="text-yellow-300">+${pts.toLocaleString()} pts</span>`;
       }
-      const chestProg = state.stuCorrect % 3;
-      if ($('stu-chest-pill') && state.stuRaceChestsEnabled) {
-        $('stu-chest-pill').textContent = (ok && chestProg === 0 && state.stuCorrect > 0) ? '🎁 OPEN!' : `🎁 ${chestProg}/3`;
-        $('stu-chest-pill').classList.remove('hidden');
-      }
-      const unlockChest = ok && state.stuRaceChestsEnabled && state.stuCorrect > 0 && (chestProg === 0);
+      const unlockChest = ok && state.stuRaceChestsEnabled && state.stuStreak > 0 && (state.stuStreak % 3 === 0);
       const delayMs = unlockChest ? 650 : (ok ? 900 : 1400);
-      setTimeout(() => {
+      const advanceToNextRaceQ = () => {
         if (!state.stuRaceActive) return;
         let targetIdx = nextIdx;
         if (done) {
@@ -4163,9 +4262,18 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           pad.classList.add('tap-guard');
           setTimeout(() => pad.classList.remove('tap-guard'), 360);
         }
-        // Always open optional Chest AFTER next question is safely rendered!
-        if (unlockChest && state.stuRaceActive) {
-          try { if (typeof openRaceChestPicker === 'function') openRaceChestPicker(); } catch (e) {}
+      };
+
+      setTimeout(() => {
+        if (!state.stuRaceActive) return;
+        if (unlockChest && typeof openRaceChestPicker === 'function') {
+          try {
+            openRaceChestPicker(advanceToNextRaceQ);
+          } catch (e) {
+            advanceToNextRaceQ();
+          }
+        } else {
+          advanceToNextRaceQ();
         }
       }, delayMs);
       return;
@@ -5598,6 +5706,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
             <div class="flex items-center gap-2 min-w-0">
               <div class="font-game font-bold ${compact ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl'} text-white truncate">${escapeHtml(p.name)}</div>
               ${p.streak >= 2 ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-300/60 text-amber-200 text-xs font-black shrink-0">🔥${p.streak}</span>` : ''}
+              ${(p._chestTs && nowTs - p._chestTs < 3500) ? '<span class="px-1.5 py-0.5 rounded-full bg-yellow-400/25 border border-yellow-300/70 text-yellow-200 text-xs font-black shrink-0 pop-in">🎁</span>' : ''}
             </div>
             <div class="text-xs text-emerald-200/95 font-bold flex flex-wrap items-center gap-1.5 mt-0.5">
               ${prog.lap > 1 ? `<span class="px-1.5 py-0.5 rounded bg-amber-400/25 border border-amber-300/50 text-amber-200">Lap ${prog.lap}</span>` : ''}
@@ -5744,6 +5853,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
   }
 
   function finishIndependentRaceHost() {
+    if ($('btn-play-again')) $('btn-play-again').classList.add('hidden');
     state.raceActive = false; state.racePaused = false;
     if (state.raceTimerId) { clearInterval(state.raceTimerId); state.raceTimerId = null; }
     $('host-race-overlay').classList.add('hidden');
@@ -6109,84 +6219,101 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
     }, 1000);
   }
 
-  function openRaceChestPicker() {
+  function openRaceChestPicker(onDone) {
     const modal = $('modal-race-chest');
     const grid = $('chest-grid');
     const res = $('chest-result');
-    if (!modal || !grid || !res) return;
+    const finishAndContinue = () => {
+      modal.classList.add('hidden');
+      grid.querySelectorAll('[data-chest]').forEach(b => b.classList.remove('chest-opening'));
+      if (typeof onDone === 'function') onDone();
+    };
+    if (!modal || !grid || !res) { if (typeof onDone === 'function') onDone(); return; }
     grid.classList.remove('hidden');
     res.classList.add('hidden');
-    if ($('chest-sub')) $('chest-sub').textContent = 'Tap 1 chest for a surprise Elemental Power-Up!';
+    grid.querySelectorAll('[data-chest]').forEach(b => b.classList.remove('chest-opening'));
+    if ($('chest-sub')) $('chest-sub').textContent = 'Tap 1 chest to unleash your surprise power-up!';
     modal.classList.remove('hidden');
     try { sfx.powerup(); } catch (e) {}
-
-    const pickReward = () => {
-      const pool = ['double', 'steal', 'frost', 'shield', 'bonus'];
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      const rivals = (state.stuRaceLbCache || []).filter(p => p.id !== state.stuId && p.name);
-      const target = rivals.length > 0 ? rivals[Math.floor(Math.random() * Math.min(3, rivals.length))] : null;
-
-      let icon = '🎁', title = '', desc = '';
-      if (chosen === 'double') {
-        state.stuDoubleLeft = 2;
-        icon = '⚡'; title = 'Double Points ×2!'; desc = 'Your next 2 correct answers earn DOUBLE points!';
-        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'double', text: `⚡ ${state.stuName} activated Double Points (×2)!` });
-      } else if (chosen === 'shield') {
-        state.stuHasShield = true;
-        icon = '🍃'; title = 'Nature Shield!'; desc = 'Blocks the next Steal or Frost Strike automatically!';
-        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'shield', text: `🍃 ${state.stuName} equipped a Nature Shield!` });
-      } else if (chosen === 'steal' && target) {
-        const amt = 150 + Math.floor(Math.random() * 4) * 50; // 150, 200, 250, 300
-        state.stuScore += amt;
-        $('stu-hud-score').textContent = state.stuScore.toLocaleString();
-        icon = '🌊'; title = `Elemental Steal! +${amt}`; desc = `You stole ${amt} pts from ${target.name}!`;
-        broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'steal', targetId: target.id, fromName: state.stuName, amount: amt });
-        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'steal', targetId: target.id, amount: amt, text: `🌊 ${state.stuName} stole ${amt} pts from ${target.name}!` });
-      } else if (chosen === 'frost' && target) {
-        icon = '🧊'; title = 'Frost Strike!'; desc = `You froze ${target.name} for 3 seconds!`;
-        broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'frost', targetId: target.id, fromName: state.stuName });
-        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'frost', text: `🧊 ${state.stuName} froze ${target.name} for 3 seconds!` });
-      } else {
-        const bonus = 250 + Math.floor(Math.random() * 8) * 50; // 250..600
-        state.stuScore += bonus;
-        $('stu-hud-score').textContent = state.stuScore.toLocaleString();
-        icon = '🎁'; title = `Mystery Bonus! +${bonus}`; desc = 'Instant bonus points added to your score!';
-        broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'bonus', text: `🎁 ${state.stuName} found a +${bonus} Mystery Bonus!` });
-      }
-
-      if (chosen === 'bonus' || (chosen === 'steal' && target)) {
-        try { launchConfetti(800); } catch (e) {}
-        broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: state.stuRaceIdx, lap: state.stuRaceLap || 1, done: false, isCorrect: true, pts: 0 });
-        if (state.mode === 'supabase' && state.sbClient) {
-          try {
-            state.sbClient.from('arena_players').upsert({
-              id: state.stuId, room_code: state.stuRoom, name: state.stuName,
-              avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak,
-              correct: state.stuCorrect, wrong: state.stuWrong
-            }).then(() => {}).catch(() => {});
-          } catch (e) {}
-        }
-      }
-
-      grid.classList.add('hidden');
-      res.classList.remove('hidden');
-      $('chest-res-icon').textContent = icon;
-      $('chest-res-title').textContent = title;
-      $('chest-res-desc').textContent = desc;
-      try { sfx.fanfare(); } catch (e) {}
-      setTimeout(() => { modal.classList.add('hidden'); }, 1900);
-    };
+    broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'chest', playerId: state.stuId, text: `🎁 ${state.stuName} hit 3 in a row and unlocked a Mystery Chest!` });
 
     let picked = false;
-    const autoCloseTimer = setTimeout(() => {
-      if (!picked) { modal.classList.add('hidden'); }
-    }, 10000);
+    let closeTimer = null;
+    const autoPickTimer = setTimeout(() => {
+      if (!picked) { finishAndContinue(); }
+    }, 12000);
+
+    const pickReward = (btnEl) => {
+      if (btnEl) btnEl.classList.add('chest-opening');
+      try { sfx.tone(440, 0.08, 'triangle', 0.16, 0, 660); sfx.tone(660, 0.12, 'triangle', 0.16, 0.09, 990); } catch (e) {}
+      setTimeout(() => {
+        const pool = ['double', 'steal', 'frost', 'shield', 'bonus'];
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        const rivals = (state.stuRaceLbCache || []).filter(p => p.id !== state.stuId && p.name);
+        const target = rivals.length > 0 ? rivals[Math.floor(Math.random() * Math.min(3, rivals.length))] : null;
+
+        let icon = '🎁', title = '', desc = '';
+        if (chosen === 'double') {
+          state.stuDoubleLeft = 2;
+          icon = '⚡'; title = 'Double Points ×2!'; desc = 'Your next 2 correct answers earn DOUBLE points!';
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'double', text: `⚡ ${state.stuName} activated Double Points (×2)!` });
+        } else if (chosen === 'shield') {
+          state.stuHasShield = true;
+          icon = '🍃'; title = 'Nature Shield!'; desc = 'Blocks the next Steal or Frost Strike automatically!';
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'shield', text: `🍃 ${state.stuName} equipped a Nature Shield!` });
+        } else if (chosen === 'steal' && target) {
+          const amt = 150 + Math.floor(Math.random() * 4) * 50;
+          state.stuScore += amt;
+          $('stu-hud-score').textContent = state.stuScore.toLocaleString();
+          icon = '🌊'; title = `Elemental Steal! +${amt}`; desc = `You stole ${amt} pts from ${target.name}!`;
+          broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'steal', targetId: target.id, fromName: state.stuName, amount: amt });
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'steal', targetId: target.id, amount: amt, text: `🌊 ${state.stuName} stole ${amt} pts from ${target.name}!` });
+        } else if (chosen === 'frost' && target) {
+          icon = '🧊'; title = 'Frost Strike!'; desc = `You froze ${target.name} for 3 seconds!`;
+          broadcastLocal('RACE_ATTACK', { room: state.stuRoom, kind: 'frost', targetId: target.id, fromName: state.stuName });
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'frost', text: `🧊 ${state.stuName} froze ${target.name} for 3 seconds!` });
+        } else {
+          const bonus = 250 + Math.floor(Math.random() * 8) * 50;
+          state.stuScore += bonus;
+          $('stu-hud-score').textContent = state.stuScore.toLocaleString();
+          icon = '🎁'; title = `Mystery Bonus! +${bonus}`; desc = 'Instant bonus points added to your score!';
+          broadcastLocal('RACE_POWER_EVENT', { room: state.stuRoom, kind: 'bonus', text: `🎁 ${state.stuName} found a +${bonus} Mystery Bonus!` });
+        }
+
+        if (chosen === 'bonus' || (chosen === 'steal' && target)) {
+          try { launchConfetti(900); } catch (e) {}
+          broadcastLocal('RACE_PROGRESS', { room: state.stuRoom, id: state.stuId, name: state.stuName, avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak, correct: state.stuCorrect, wrong: state.stuWrong, qIdx: state.stuRaceIdx, lap: state.stuRaceLap || 1, done: false, isCorrect: true, pts: 0 });
+          if (state.mode === 'supabase' && state.sbClient) {
+            try {
+              state.sbClient.from('arena_players').upsert({
+                id: state.stuId, room_code: state.stuRoom, name: state.stuName,
+                avatar_id: state.stuAvatar, score: state.stuScore, streak: state.stuStreak,
+                correct: state.stuCorrect, wrong: state.stuWrong
+              }).then(() => {}).catch(() => {});
+            } catch (e) {}
+          }
+        }
+
+        grid.classList.add('hidden');
+        res.classList.remove('hidden');
+        $('chest-res-icon').textContent = icon;
+        $('chest-res-title').textContent = title;
+        $('chest-res-desc').textContent = desc;
+        try { sfx.fanfare(); } catch (e) {}
+        const cBtn = $('btn-chest-continue');
+        if (cBtn) {
+          cBtn.onclick = () => { clearTimeout(closeTimer); finishAndContinue(); };
+        }
+        closeTimer = setTimeout(() => { finishAndContinue(); }, 2800);
+      }, 460);
+    };
+
     grid.querySelectorAll('[data-chest]').forEach(btn => {
       btn.onclick = () => {
         if (picked) return;
         picked = true;
-        clearTimeout(autoCloseTimer);
-        pickReward();
+        clearTimeout(autoPickTimer);
+        pickReward(btn);
       };
     });
   }
