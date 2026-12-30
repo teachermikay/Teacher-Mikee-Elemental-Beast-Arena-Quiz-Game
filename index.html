@@ -1376,6 +1376,107 @@
       padding-bottom: 4px !important;
     }
   }
+
+  /* V40: Never crop long sentence options/tiles on non-fullscreen windows or player devices */
+  .tile-pool-scroll {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tile-pool-inner {
+    margin: auto 0 !important;
+    width: 100% !important;
+  }
+  .tile-chip {
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+    height: auto !important;
+  }
+  .tile-answer-pill {
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+  }
+  .tile-slot-bar {
+    max-height: 26vh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Solo long-sentence Sequence tiles: crisp, readable & fit all 4 even outside fullscreen */
+  #view-local-battle[data-teams="1"] .tile-chip.tile-chip-seq {
+    min-height: clamp(44px, 6.8vh, 68px) !important;
+    padding: clamp(8px, 1.2vh, 14px) clamp(14px, 2vw, 26px) !important;
+    font-size: clamp(1rem, 2.0vw, 1.75rem) !important;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.42), 0 10px 18px rgba(0,0,0,0.3) !important;
+  }
+  #view-local-battle[data-teams="1"] .tile-chip.tile-chip-word {
+    min-height: clamp(48px, 8vh, 78px) !important;
+    padding: clamp(8px, 1.3vh, 16px) clamp(14px, 2.2vw, 28px) !important;
+    font-size: clamp(1.15rem, 2.3vw, 2rem) !important;
+  }
+  #view-local-battle[data-teams="1"] .tile-slot-bar:has(.tile-answer-pill) {
+    min-height: clamp(56px, 9vh, 96px) !important;
+    padding: clamp(8px, 1.2vh, 14px) clamp(10px, 1.6vw, 20px) !important;
+  }
+  #view-local-battle[data-teams="1"] .tile-answer-pill.tile-pill-seq {
+    font-size: clamp(0.95rem, 1.6vw, 1.4rem) !important;
+    padding: clamp(6px, 1vh, 10px) clamp(12px, 1.5vw, 18px) !important;
+  }
+  /* Student player device long-sentence Sequence & Sentence tiles */
+  #stu-answer-pad .tile-chip.tile-chip-seq {
+    min-height: clamp(40px, 6.5vh, 58px) !important;
+    padding: clamp(7px, 1.2vh, 12px) clamp(12px, 2vw, 20px) !important;
+    font-size: clamp(0.9rem, 2.8vw, 1.28rem) !important;
+    line-height: 1.2 !important;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.38) !important;
+  }
+  #stu-answer-pad .tile-chip.tile-chip-word {
+    min-height: clamp(42px, 7vh, 62px) !important;
+    padding: clamp(7px, 1.2vh, 12px) clamp(12px, 2vw, 20px) !important;
+    font-size: clamp(0.98rem, 3.2vw, 1.4rem) !important;
+  }
+  #stu-answer-pad .tile-slot-bar {
+    max-height: 24vh !important;
+    overflow-y: auto !important;
+  }
+  #stu-answer-pad .tile-answer-pill {
+    font-size: clamp(0.82rem, 2.4vw, 1.1rem) !important;
+    padding: 5px 10px !important;
+  }
+  /* Ensure MC option buttons also never hard-clip long sentences */
+  #stu-answer-pad > .gem-btn:not(.tile-chip),
+  .team-opts-grid > .gem-btn:not(.tile-chip) {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    white-space: normal !important;
+  }
+  @media (max-height: 680px) {
+    #view-local-battle[data-teams="1"] .tile-slot-bar {
+      min-height: clamp(56px, 9.5vh, 84px) !important;
+      padding: 8px 14px !important;
+    }
+    #view-local-battle[data-teams="1"] .tile-chip.tile-chip-seq {
+      min-height: 40px !important;
+      padding: 7px 14px !important;
+      font-size: clamp(0.95rem, 1.7vw, 1.35rem) !important;
+    }
+    #view-local-battle[data-teams="1"] button[data-lundo],
+    #view-local-battle[data-teams="1"] button[data-lclear],
+    #view-local-battle[data-teams="1"] button[data-lhint],
+    #view-local-battle[data-teams="1"] button[data-lsubmit] {
+      min-height: 44px !important;
+    }
+  }
 </style>
 
 
@@ -4396,11 +4497,14 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
           : selected.map((idx, pos) => `<span class="tile-answer-pill text-sm sm:text-base">${isSeq?(pos+1)+'. ':''}${escapeHtml(tiles[idx])}</span>`).join('');
         pad.innerHTML = `
           <div class="tile-slot-bar shrink-0">${slotHtml}</div>
-          <div class="flex-1 min-h-0 overflow-y-auto flex flex-wrap content-center justify-center gap-2 p-1">
+          <div class="tile-pool-scroll flex-1 min-h-0 overflow-y-auto px-1.5 py-1.5">
+            <div class="tile-pool-inner flex flex-wrap items-center justify-center gap-2">
             ${tiles.map((t, i) => {
               const used = selected.includes(i);
-              return `<button type="button" data-tidx="${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} text-sm sm:text-lg ${used?'tile-chip-used':''}">${escapeHtml(t)}</button>`;
+              const tKind = q.type === 'sequence' ? 'tile-chip-seq' : (q.type === 'sentence' ? 'tile-chip-word' : '');
+              return `<button type="button" data-tidx="${i}" class="tile-chip ${tKind} gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} text-sm sm:text-lg ${used?'tile-chip-used':''}">${escapeHtml(t)}</button>`;
             }).join('')}
+            </div>
           </div>
           <div class="grid grid-cols-4 gap-1.5 shrink-0">
             <button type="button" id="btn-tile-undo" class="gem-btn gem-obsidian py-2 text-xs sm:text-sm">⌫ Undo</button>
@@ -5446,7 +5550,7 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         for (let pos = 0; pos < blankCount; pos++) {
           if (pos < t.tileSel.length) {
             const idxVal = t.tileSel[pos];
-            slotsArr.push(`<button type="button" data-ltilerm="${t.id}:${pos}" title="Tap to remove" class="tile-answer-pill ${isSolo?'text-xl sm:text-3xl px-4 py-2':'text-xs sm:text-sm px-2 py-1'} border-0 cursor-pointer hover:brightness-125">${isSeq?(pos+1)+'. ':''}${escapeHtml(t.tileOrder[idxVal])}</button>`);
+            slotsArr.push(`<button type="button" data-ltilerm="${t.id}:${pos}" title="Tap to remove" class="tile-answer-pill ${isSeq?'tile-pill-seq':''} ${isSolo?'text-xl sm:text-3xl px-4 py-2':'text-xs sm:text-sm px-2 py-1'} border-0 cursor-pointer hover:brightness-125">${isSeq?(pos+1)+'. ':''}${escapeHtml(t.tileOrder[idxVal])}</button>`);
           } else {
             slotsArr.push(`<span class="inline-flex items-center justify-center rounded-xl border-2 border-dashed border-emerald-400/45 bg-black/30 ${isSolo?'min-w-[52px] h-[50px] text-lg':'min-w-[26px] h-[28px] text-[10px]'} text-emerald-300/45 font-bold">${isSeq?(pos+1):'_'}</span>`);
           }
@@ -5459,8 +5563,13 @@ create policy "public_read_write_answers" on arena_answers for all using (true) 
         const sendReadyClass = allFilled ? 'ring-4 ring-emerald-300 animate-pulse shadow-[0_0_24px_rgba(74,222,128,0.85)]' : '';
         bodyHtml = `<div class="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-hidden">
           <div class="tile-slot-bar ${isSolo?'!min-h-[56px] !py-2 !px-3':'!min-h-[40px] !py-1.5'} shrink-0 flex flex-wrap items-center justify-center gap-2">${slotsArr.join('')}</div>
-          <div class="flex-1 min-h-[76px] overflow-y-auto flex flex-wrap content-center items-center justify-center ${isSolo?'gap-3 px-2 py-2':'gap-2 p-1'}">
-            ${t.tileOrder.map((val, i) => `<button type="button" data-ltile="${t.id}:${i}" class="tile-chip gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} ${chipSize} ${t.tileSel.includes(i)?'tile-chip-used':''}">${escapeHtml(val)}</button>`).join('')}
+          <div class="tile-pool-scroll flex-1 min-h-[76px] overflow-y-auto ${isSolo?'px-2 py-2':'px-1 py-1'}">
+            <div class="tile-pool-inner flex flex-wrap items-center justify-center ${isSolo?'gap-2.5 sm:gap-3':'gap-2'}">
+            ${t.tileOrder.map((val, i) => {
+              const tKind = q.type === 'sequence' ? 'tile-chip-seq' : (q.type === 'sentence' ? 'tile-chip-word' : '');
+              return `<button type="button" data-ltile="${t.id}:${i}" class="tile-chip ${tKind} gem-btn ${['gem-fire','gem-water','gem-bolt','gem-leaf','gem-cosmic'][i%5]} ${chipSize} ${t.tileSel.includes(i)?'tile-chip-used':''}">${escapeHtml(val)}</button>`;
+            }).join('')}
+            </div>
           </div>
           <div class="grid grid-cols-4 ${isSolo?'gap-2.5':'gap-1.5'} shrink-0">
             <button type="button" data-lta="${t.id}:undo" class="gem-btn gem-obsidian ${actionSize}">⌫ Undo</button>
